@@ -258,7 +258,7 @@ async function closeNote() {
 }
 
 /* ---------- Eylemler ---------- */
-app.addEventListener('click', async e => {
+document.addEventListener('click', async e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, id = el.dataset.id, i = +el.dataset.i;
   if (a === 'login' || a === 'signup' || a === 'reset') return authDo(a);
