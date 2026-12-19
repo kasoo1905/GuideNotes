@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#202020">
+<title>Notlarım</title>
+<style>
+:root{--bg:#202020;--bar:#2b2b2b;--card:#000;--tx:#e6e6e6;--mute:#8a8a8a;--ac:#7fcdc4;--line:#3a3a3a;--hit:#4a4320}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+#app{max-width:720px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{padding:10px 12px 6px;background:var(--bg)}
+.top{display:flex;align-items:center;gap:8px;min-height:40px}
+.top h1{flex:1;margin:0;font-size:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{font-size:20px;padding:6px 10px;border-radius:8px}
+.ib:hover{background:var(--bar)}
+.sb{width:100%;margin-top:6px;padding:10px 12px;background:var(--bar);border:1px solid var(--line);border-radius:10px;outline:none}
+.sb:focus{border-color:var(--ac)}
+#list{flex:1;overflow:auto;padding:8px 12px 90px}
+.card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:4px solid #b8860b;border-radius:6px;padding:14px;margin-bottom:8px}
+.card .t{flex:1;font-size:18px;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.card .d{color:var(--mute);font-size:14px}
+.card.f{border-left-color:var(--line)}
+.card .em{font-size:24px}
+.badge{background:#5a5200;color:#fff;border-radius:999px;min-width:40px;text-align:center;padding:4px 12px;font-weight:700}
+.empty{color:var(--mute);text-align:center;padding:48px 16px}
+nav{display:flex;border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:12px 0;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:22px}
+nav button.on{color:var(--ac)}
+.fab{position:fixed;right:max(18px,calc(50% - 342px));bottom:calc(76px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:18px;background:var(--ac);color:#102;font-size:32px;box-shadow:0 4px 12px #0008}
+.sheet{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet div{width:100%;max-width:720px;background:var(--bar);padding:12px 12px calc(16px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;display:flex;flex-direction:column;gap:6px}
+.sheet button{padding:14px;text-align:left;font-size:18px;border-radius:10px;background:var(--bg)}
+.auth{margin:auto;width:100%;max-width:360px;padding:24px;display:flex;flex-direction:column;gap:10px}
+.auth h1{margin:0 0 8px;font-size:32px}
+.auth input{padding:12px;background:var(--bar);border:1px solid var(--line);border-radius:10px;outline:none}
+.auth input:focus{border-color:var(--ac)}
+.auth button{padding:12px;border-radius:10px;background:var(--bar);border:1px solid var(--line)}
+.auth .pri{background:var(--ac);color:#102;border:0;font-weight:700}
+.auth .lnk{background:none;border:0;color:var(--mute)}
+#msg{margin:0;min-height:20px;color:#f08a7a;font-size:14px}
+#msg.ok{color:var(--ac)}
+.ed{flex:1;overflow:auto;padding:4px 12px 24px;display:flex;flex-direction:column;gap:8px}
+.ed .ti{font-size:22px;font-weight:600;padding:8px 2px;background:none;border:0;border-bottom:1px solid var(--line);outline:none;width:100%}
+.ed select{padding:8px;background:var(--bar);border:1px solid var(--line);border-radius:8px;max-width:100%}
+.ed textarea{flex:1;min-height:55vh;resize:none;background:none;border:0;outline:none;font-size:17px;line-height:1.5;padding:4px 2px}
+.row{display:flex;align-items:center;gap:8px;padding:2px 4px;border-radius:6px}
+.row.hit{background:var(--hit)}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
+.row .iti{flex:1;background:none;border:0;border-bottom:1px solid var(--line);outline:none;padding:8px 2px;font-size:17px}
+.row .iti.done{text-decoration:line-through;color:var(--mute)}
+.addi{align-self:flex-start;color:var(--ac);padding:8px 4px}
+.fbar{display:flex;gap:4px;align-items:center;margin-top:6px}
+.fbar .sb{margin:0;flex:1}
+#fc{color:var(--mute);min-width:36px;text-align:center;font-size:13px}
+.menu{padding:12px;display:flex;flex-direction:column;gap:10px}
+.menu p{color:var(--mute);margin:0 0 4px;word-break:break-all}
+.menu button{padding:14px;text-align:left;background:var(--bar);border-radius:10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,persistentLocalCache,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ===== 1) Firebase yapılandırmanı buraya yapıştır ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyCSe-h7C78c91m-5zwXaFaHj_1tdsIQaKQ",
+  authDomain: "guidenotes-fb0ae.firebaseapp.com",
+  projectId: "guidenotes-fb0ae",
+  storageBucket: "guidenotes-fb0ae.firebasestorage.app",
+  messagingSenderId: "454501130293",
+  appId: "1:454501130293:web:ccc6c61cf3bc010d29917c"
+};
+/* ====================================================== */
+
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = initializeFirestore(fb, {localCache: persistentLocalCache()});
+
+const app = document.getElementById('app');
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const errs = {
+  'auth/invalid-credential':'E-posta veya şifre hatalı.',
+  'auth/invalid-login-credentials':'E-posta veya şifre hatalı.',
+  'auth/email-already-in-use':'Bu e-posta zaten kayıtlı.',
+  'auth/weak-password':'Şifre en az 6 karakter olmalı.',
+  'auth/invalid-email':'E-posta adresi geçersiz.',
+  'auth/missing-password':'Şifreyi gir.',
+  'auth/missing-email':'E-postayı gir.',
+  'auth/too-many-requests':'Çok fazla deneme. Biraz bekle.',
+  'auth/network-request-failed':'İnternet bağlantısı yok.'
+};
+
+let user = null, notes = [], folders = [], unsubs = [];
+let view = {n:'notes'}, q = '', ed = null, prev = null, saveT = null;
+let fm = [], fi = -1;
+
+/* ---------- Giriş ---------- */
+onAuthStateChanged(auth, u => {
+  unsubs.forEach(f => f()); unsubs = [];
+  user = u; notes = []; folders = [];
+  if (!u) { authView(); return; }
+  view = {n:'notes'}; q = '';
+  const base = ['users', u.uid];
+  unsubs.push(onSnapshot(collection(db, ...base, 'notes'), s => { notes = s.docs.map(d => ({id:d.id, ...d.data()})); refresh(); }));
+  unsubs.push(onSnapshot(collection(db, ...base, 'folders'), s => { folders = s.docs.map(d => ({id:d.id, ...d.data()})); refresh(); }));
+  render();
+});
+
+function authView() {
+  app.innerHTML = `<div class="auth"><h1>Notlarım</h1>
+    <input id="em" type="email" placeholder="E-posta" autocomplete="email">
+    <input id="pw" type="password" placeholder="Şifre" autocomplete="current-password">
+    <button class="pri" data-a="login">Giriş yap</button>
+    <button data-a="signup">Kayıt ol</button>
+    <button class="lnk" data-a="reset">Şifremi unuttum</button>
+    <p id="msg"></p></div>`;
+}
+function msg(t, ok) { const m = $('#msg'); if (m) { m.textContent = t; m.className = ok ? 'ok' : ''; } }
+async function authDo(kind) {
+  const em = $('#em').value.trim(), pw = $('#pw').value;
+  try {
+    if (kind === 'login') await signInWithEmailAndPassword(auth, em, pw);
+    else if (kind === 'signup') await createUserWithEmailAndPassword(auth, em, pw);
+    else { await sendPasswordResetEmail(auth, em); msg('Sıfırlama bağlantısı e-postana gönderildi.', true); }
+  } catch (e) { msg(errs[e.code] || 'Bir hata oluştu: ' + e.code); }
+}
+
+/* ---------- Yardımcılar ---------- */
+const ntitle = n => n.title || (n.text || '').split('\n')[0] || (n.items && n.items[0] && n.items[0].t) || '(boş not)';
+const nbody = n => ((n.title||'') + ' ' + (n.text||'') + ' ' + (n.items||[]).map(i => i.t).join(' ')).toLowerCase();
+const fdate = ms => new Date(ms || 0).toLocaleDateString('tr-TR', {day:'numeric', month:'short'});
+const byTime = (a, b) => (b.updated || 0) - (a.updated || 0);
+const match = n => !q || nbody(n).includes(q.toLowerCase());
+const col = name => collection(db, 'users', user.uid, name);
+const sameF = n => view.f === 'none' ? !n.folderId : n.folderId === view.f;
+
+/* ---------- Ekranlar ---------- */
+function render() {
+  if (!user) { authView(); return; }
+  if (view.n === 'editor') { editorView(); return; }
+  const v = view.n, fo = folders.find(f => f.id === view.f);
+  let title = v === 'notes' ? 'Notlar' : v === 'folders' ? 'Klasörler' : v === 'menu' ? 'Menü'
+    : view.f === 'none' ? 'Klasörsüz' : (fo ? esc((fo.emoji || '📁') + ' ' + fo.name) : 'Klasör');
+  const back = v === 'folder' ? '<button class="ib" data-a="back">←</button>' : '';
+  const acts = (v === 'folder' && fo) ? '<button class="ib" data-a="editf">✏️</button><button class="ib" data-a="delf">🗑️</button>' : '';
+  const search = v === 'menu' ? '' :
+    `<input class="sb" id="q" type="search" placeholder="${v === 'folders' ? 'Klasör veya not ara' : 'Ara'}" value="${esc(q)}">`;
+  const showFab = v !== 'menu';
+  app.innerHTML = `<header><div class="top">${back}<h1>${title}</h1>${acts}</div>${search}</header>
+    <div id="list"></div>
+    ${showFab ? '<button class="fab" data-a="fab">+</button>' : ''}
+    <nav>
+      <button data-a="tab" data-id="notes" class="${v === 'notes' ? 'on' : ''}"><span>📝</span>Notlar</button>
+      <button data-a="tab" data-id="folders" class="${v === 'folders' || v === 'folder' ? 'on' : ''}"><span>📁</span>Klasörler</button>
+      <button data-a="tab" data-id="menu" class="${v === 'menu' ? 'on' : ''}"><span>☰</span>Menü</button>
+    </nav>`;
+  renderList();
+}
+function refresh() { if (view.n !== 'editor' && user) renderList(); }
+
+function noteCard(n) {
+  return `<button class="card" data-a="openn" data-id="${n.id}"><div class="t">${esc(ntitle(n))}</div><div class="d">${fdate(n.updated)}</div></button>`;
+}
+function renderList() {
+  const el = $('#list'); if (!el) return;
+  const v = view.n; let h = '';
+  if (v === 'notes') {
+    const l = notes.filter(match).sort(byTime);
+    h = l.length ? l.map(noteCard).join('') : `<div class="empty">${q ? 'Eşleşen not yok.' : 'Henüz not yok. Sağ alttaki + ile ekle.'}</div>`;
+  } else if (v === 'folder') {
+    const l = notes.filter(n => sameF(n) && match(n)).sort(byTime);
+    h = l.length ? l.map(noteCard).join('') : `<div class="empty">${q ? 'Eşleşen not yok.' : 'Bu klasör boş.'}</div>`;
+  } else if (v === 'folders') {
+    const ql = q.toLowerCase();
+    const cnt = id => notes.filter(n => (id === 'none' ? !n.folderId : n.folderId === id) && match(n)).length;
+    const rows = [];
+    const un = cnt('none');
+    if (un && (!q || 'klasörsüz'.includes(ql) || un)) rows.push({id:'none', name:'Klasörsüz', emoji:'🗂️', c:un});
+    folders.slice().sort(byTime).forEach(f => {
+      const c = cnt(f.id);
+      if (!q || f.name.toLowerCase().includes(ql) || c) rows.push({...f, c: q ? c : notes.filter(n => n.folderId === f.id).length});
+    });
+    h = rows.length ? rows.map(f => `<button class="card f" data-a="openf" data-id="${f.id}"><span class="em">${esc(f.emoji || '📁')}</span><div class="t">${esc(f.name)}</div><span class="badge">${f.c}</span></button>`).join('')
+      : `<div class="empty">${q ? 'Eşleşen klasör veya not yok.' : 'Henüz klasör yok. + ile oluştur.'}</div>`;
+  } else if (v === 'menu') {
+    h = `<div class="menu"><p>${esc(user.email)}</p>
+      <button data-a="export">⬇️ Notları JSON olarak indir</button>
+      <button data-a="logout">🚪 Çıkış yap</button></div>`;
+  }
+  el.innerHTML = h;
+}
+
+/* ---------- Not düzenleyici ---------- */
+function openNote(id, type) {
+  prev = {...view};
+  if (id) {
+    const n = notes.find(x => x.id === id); if (!n) return;
+    ed = {id, title:n.title || '', type:n.type || 'text', text:n.text || '', items:(n.items || []).map(i => ({...i})), folderId:n.folderId || '', isNew:false};
+  } else {
+    ed = {id: doc(col('notes')).id, title:'', type, text:'', items: type === 'list' ? [{t:'', d:false}] : [], folderId: (prev.n === 'folder' && prev.f !== 'none') ? prev.f : '', isNew:true};
+  }
+  view = {n:'editor'}; fm = []; fi = -1; render();
+}
+function itemsHTML() {
+  return ed.items.map((it, i) => `<div class="row"><input type="checkbox" class="cb" data-i="${i}" ${it.d ? 'checked' : ''}>
+    <input class="iti ${it.d ? 'done' : ''}" data-i="${i}" value="${esc(it.t)}" placeholder="Madde">
+    <button class="ib" data-a="deli" data-i="${i}">✕</button></div>`).join('');
+}
+function editorView() {
+  const opts = '<option value="">Klasörsüz</option>' + folders.map(f => `<option value="${f.id}" ${f.id === ed.folderId ? 'selected' : ''}>${esc((f.emoji || '📁') + ' ' + f.name)}</option>`).join('');
+  app.innerHTML = `<header><div class="top"><button class="ib" data-a="close">←</button><h1>${ed.type === 'list' ? 'Liste' : 'Not'}</h1><button class="ib" data-a="deln">🗑️</button></div>
+    <div class="fbar"><input class="sb" id="fq" type="search" placeholder="Bu notta ara"><span id="fc"></span>
+    <button class="ib" data-a="prevm">▲</button><button class="ib" data-a="nextm">▼</button></div></header>
+    <div class="ed">
+      <input class="ti" id="t" placeholder="Başlık" value="${esc(ed.title)}">
+      <select id="fs">${opts}</select>
+      ${ed.type === 'list' ? `<div id="items">${itemsHTML()}</div><button class="addi" data-a="addi">+ Madde ekle</button>`
+        : `<textarea id="tx" placeholder="Not yaz...">${esc(ed.text)}</textarea>`}
+    </div>`;
+  if (ed.isNew) { const f = ed.type === 'list' ? $('.iti') : $('#tx'); if (f) f.focus(); }
+}
+function scheduleSave() { clearTimeout(saveT); saveT = setTimeout(saveNote, 500); }
+async function saveNote() {
+  clearTimeout(saveT); if (!ed) return;
+  const empty = !ed.title.trim() && !ed.text.trim() && !ed.items.some(i => i.t.trim());
+  if (empty && ed.isNew) return;
+  ed.isNew = false;
+  const data = {title:ed.title, type:ed.type, text:ed.text, items:ed.items, folderId:ed.folderId || '', updated:Date.now()};
+  try { await setDoc(doc(db, 'users', user.uid, 'notes', ed.id), data); } catch (e) { alert('Kaydedilemedi: ' + e.message); }
+}
+function doFind() {
+  const s = ($('#fq').value || '').toLowerCase(); fm = []; fi = -1;
+  if (s) {
+    if (ed.type === 'text') { const tx = ed.text.toLowerCase(); let p = 0; while ((p = tx.indexOf(s, p)) > -1) { fm.push(p); p += s.length; } }
+    else ed.items.forEach((it, i) => { if (it.t.toLowerCase().includes(s)) fm.push(i); });
+  }
+  if (ed.type === 'list') document.querySelectorAll('.row').forEach((r, i) => r.classList.toggle('hit', fm.includes(i)));
+  $('#fc').textContent = s ? (fm.length ? fm.length + ' sonuç' : '0') : '';
+}
+function step(d) {
+  if (!fm.length) return;
+  fi = (fi + d + fm.length) % fm.length; $('#fc').textContent = (fi + 1) + '/' + fm.length;
+  if (ed.type === 'text') { const ta = $('#tx'), len = $('#fq').value.length; ta.blur(); ta.focus(); ta.setSelectionRange(fm[fi], fm[fi] + len); }
+  else document.querySelectorAll('.row')[fm[fi]].scrollIntoView({block:'center'});
+}
+async function closeNote() {
+  await saveNote(); ed = null; view = prev || {n:'notes'}; render();
+}
+
+/* ---------- Eylemler ---------- */
+app.addEventListener('click', async e => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a, id = el.dataset.id, i = +el.dataset.i;
+  if (a === 'login' || a === 'signup' || a === 'reset') return authDo(a);
+  if (a === 'tab') { view = {n:id}; q = ''; return render(); }
+  if (a === 'openf') { view = {n:'folder', f:id}; q = ''; return render(); }
+  if (a === 'back') { view = {n:'folders'}; q = ''; return render(); }
+  if (a === 'openn') return openNote(id);
+  if (a === 'close') return closeNote();
+  if (a === 'fab') {
+    if (view.n === 'folders') return newFolder();
+    const s = document.createElement('div'); s.className = 'sheet';
+    s.innerHTML = '<div><button data-a="newnote">📝 Yeni not</button><button data-a="newlist">☑️ Yeni liste</button><button data-a="sheetx">Vazgeç</button></div>';
+    return document.body.appendChild(s);
+  }
+  if (a === 'sheetx') return document.querySelector('.sheet')?.remove();
+  if (a === 'newnote' || a === 'newlist') { document.querySelector('.sheet')?.remove(); return openNote(null, a === 'newlist' ? 'list' : 'text'); }
+  if (a === 'editf') return editFolder();
+  if (a === 'delf') return delFolder();
+  if (a === 'deln') {
+    if (!confirm('Bu not silinsin mi?')) return;
+    clearTimeout(saveT);
+    try { await deleteDoc(doc(db, 'users', user.uid, 'notes', ed.id)); } catch (_) {}
+    ed = null; view = prev || {n:'notes'}; return render();
+  }
+  if (a === 'addi') { ed.items.push({t:'', d:false}); $('#items').innerHTML = itemsHTML(); const r = document.querySelectorAll('.iti'); r[r.length - 1].focus(); return scheduleSave(); }
+  if (a === 'deli') { ed.items.splice(i, 1); $('#items').innerHTML = itemsHTML(); doFind(); return scheduleSave(); }
+  if (a === 'nextm') return step(1);
+  if (a === 'prevm') return step(-1);
+  if (a === 'logout') return signOut(auth);
+  if (a === 'export') return exportJSON();
+});
+
+app.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'q') { q = t.value; return renderList(); }
+  if (!ed) return;
+  if (t.id === 't') ed.title = t.value;
+  else if (t.id === 'tx') ed.text = t.value;
+  else if (t.classList.contains('iti')) ed.items[+t.dataset.i].t = t.value;
+  else if (t.id === 'fq') return doFind();
+  else return;
+  scheduleSave();
+});
+app.addEventListener('change', e => {
+  const t = e.target; if (!ed) return;
+  if (t.id === 'fs') { ed.folderId = t.value; scheduleSave(); }
+  else if (t.classList.contains('cb')) {
+    const i = +t.dataset.i; ed.items[i].d = t.checked;
+    t.nextElementSibling.classList.toggle('done', t.checked); scheduleSave();
+  }
+});
+app.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && ed && e.target.classList.contains('iti')) {
+    e.preventDefault(); const i = +e.target.dataset.i;
+    ed.items.splice(i + 1, 0, {t:'', d:false}); $('#items').innerHTML = itemsHTML();
+    document.querySelectorAll('.iti')[i + 1].focus(); scheduleSave();
+  } else if (e.key === 'Enter' && e.target.id === 'fq') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
+});
+window.addEventListener('pagehide', () => { if (ed) saveNote(); });
+
+/* ---------- Klasörler ---------- */
+async function newFolder() {
+  const name = (prompt('Klasör adı:') || '').trim(); if (!name) return;
+  const emoji = (prompt('Emoji (boş bırakabilirsin):', '📁') || '📁').trim();
+  await setDoc(doc(col('folders')), {name, emoji, updated:Date.now()});
+}
+async function editFolder() {
+  const f = folders.find(x => x.id === view.f); if (!f) return;
+  const name = (prompt('Klasör adı:', f.name) || '').trim(); if (!name) return;
+  const emoji = (prompt('Emoji:', f.emoji || '📁') || '📁').trim();
+  await setDoc(doc(db, 'users', user.uid, 'folders', f.id), {name, emoji, updated:Date.now()});
+  render();
+}
+async function delFolder() {
+  const f = folders.find(x => x.id === view.f); if (!f) return;
+  if (!confirm('"' + f.name + '" klasörü silinsin mi?')) return;
+  const inside = notes.filter(n => n.folderId === f.id);
+  const delNotes = inside.length && confirm(inside.length + ' not var.\nTamam = notlar da silinsin\nİptal = notlar Klasörsüz\'e taşınsın');
+  const b = writeBatch(db);
+  inside.forEach(n => { const r = doc(db, 'users', user.uid, 'notes', n.id); delNotes ? b.delete(r) : b.update(r, {folderId:''}); });
+  b.delete(doc(db, 'users', user.uid, 'folders', f.id));
+  await b.commit();
+  view = {n:'folders'}; q = ''; render();
+}
+
+/* ---------- Yedek ---------- */
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({folders, notes}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'notlarim-yedek.json'; a.click(); URL.revokeObjectURL(a.href);
+}
+</script>
+</body>
+</html>
