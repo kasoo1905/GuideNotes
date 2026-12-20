@@ -193,7 +193,8 @@ function renderList() {
     h = rows.length ? rows.map(f => `<button class="card f" data-a="openf" data-id="${f.id}"><span class="em">${esc(f.emoji || '📁')}</span><div class="t">${esc(f.name)}</div><span class="badge">${f.c}</span></button>`).join('')
       : `<div class="empty">${q ? 'Eşleşen klasör veya not yok.' : 'Henüz klasör yok. + ile oluştur.'}</div>`;
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)} (v2)</p>
+    h = `<div class="menu"><p>${esc(user.email)} (v3)</p>
+      <button data-a="import">⬆️ Import backup (.json / .txt)</button>
       <button data-a="export">⬇️ Notları JSON olarak indir</button>
       <button data-a="logout">🚪 Çıkış yap</button></div>`;
   }
@@ -289,6 +290,7 @@ document.addEventListener('click', async e => {
   if (a === 'prevm') return step(-1);
   if (a === 'logout') return signOut(auth);
   if (a === 'export') return exportJSON();
+  if (a === 'import') return importPick();
 });
 
 app.addEventListener('input', e => {
@@ -349,6 +351,50 @@ function exportJSON() {
   const blob = new Blob([JSON.stringify({folders, notes}, null, 2)], {type:'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = 'notlarim-yedek.json'; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ---------- Import ---------- */
+function importPick() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.multiple = true; inp.accept = '.json,.txt,.backup,text/plain,application/json';
+  inp.onchange = () => importFiles([...inp.files]);
+  inp.click();
+}
+async function importFiles(files) {
+  if (!files.length) return;
+  const fmap = {}; folders.forEach(f => fmap[f.name.toLowerCase()] = f.id);
+  const ops = []; let nNotes = 0, nFolders = 0, bad = [];
+  const folderByName = name => {
+    const k = String(name).trim().toLowerCase(); if (!k) return '';
+    if (!fmap[k]) { const id = doc(col('folders')).id; fmap[k] = id; ops.push([doc(db,'users',user.uid,'folders',id), {name:String(name).trim(), emoji:'📁', updated:Date.now()}]); nFolders++; }
+    return fmap[k];
+  };
+  const addNote = n => {
+    const id = n.id ? String(n.id) : doc(col('notes')).id;
+    let fid = n.folderId || '';
+    if (!fid && n.folder) fid = folderByName(n.folder);
+    const items = Array.isArray(n.items) ? n.items.map(i => ({t:String(i.t ?? ''), d:!!i.d})) : [];
+    ops.push([doc(db,'users',user.uid,'notes',id), {title:String(n.title || ''), type:n.type === 'list' ? 'list' : 'text', text:String(n.text ?? n.note ?? ''), items, folderId:fid, updated:Number(n.updated) || Date.now()}]);
+    nNotes++;
+  };
+  for (const f of files) {
+    const txt = await f.text();
+    if (/\.json$/i.test(f.name)) {
+      try {
+        const d = JSON.parse(txt);
+        const nl = Array.isArray(d) ? d : (d.notes || []), fl = Array.isArray(d) ? [] : (d.folders || []);
+        fl.forEach(x => { const id = String(x.id); ops.push([doc(db,'users',user.uid,'folders',id), {name:String(x.name || 'Klasör'), emoji:x.emoji || '📁', updated:Number(x.updated) || Date.now()}]); fmap[String(x.name || '').toLowerCase()] = id; nFolders++; });
+        nl.forEach(addNote);
+      } catch (e) { bad.push(f.name); }
+    } else if (/\.txt$/i.test(f.name)) {
+      addNote({title:f.name.replace(/\.txt$/i, ''), text:txt});
+    } else bad.push(f.name);
+  }
+  for (let i = 0; i < ops.length; i += 400) {
+    const b = writeBatch(db); ops.slice(i, i + 400).forEach(([r, d]) => b.set(r, d));
+    try { await b.commit(); } catch (e) { alert('Import başarısız: ' + e.message); return; }
+  }
+  alert(nNotes + ' not, ' + nFolders + ' klasör içe aktarıldı.' + (bad.length ? '\nOkunamayan dosyalar (biçim desteklenmiyor): ' + bad.join(', ') : ''));
 }
 </script>
 </body>
