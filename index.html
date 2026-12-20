@@ -76,6 +76,17 @@ mark.cur{background:#f0b400;color:#000}
 .hb.del{--c:#f08a7a}
 .hb.edit.on{background:#7aa7ff;color:#102}
 .top h1.sm{font-size:18px}
+.sp{flex:1}
+h1.ft{margin:8px 2px 2px;font-size:22px;font-weight:600}
+.card.cur{outline:2px solid var(--ac)}
+.card.rename{border-color:#7aa7ff}
+.card.delete{border-color:#f08a7a}
+.hint{padding:8px 4px 12px;font-size:14px}
+.hint.rename{color:#7aa7ff}
+.hint.delete{color:#f08a7a}
+.hb.del.on{background:#f08a7a;color:#102}
+#lc{color:var(--mute);min-width:36px;text-align:center;font-size:13px}
+.sortbar{width:100%;margin-top:8px;padding:8px;background:#2f2f2f;border:1px solid var(--line);border-radius:8px;text-align:center;font-weight:600}
 </style>
 </head>
 <body>
@@ -107,7 +118,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const FM = {'İ':'i','I':'i','ı':'i','Ş':'s','ş':'s','Ğ':'g','ğ':'g','Ü':'u','ü':'u','Ö':'o','ö':'o','Ç':'c','ç':'c'};
 const fold = s => String(s ?? '').replace(/[İIıŞşĞğÜüÖöÇç]/g, c => FM[c]).toLowerCase();
 const L = {
-  en:{_name:'English',app:'Notes',email:'Email',password:'Password',signIn:'Sign in',signUp:'Create account',forgot:'Forgot password',resetSent:'Reset link sent to your email.',errCred:'Wrong email or password.',errExists:'This email is already registered.',errWeak:'Password must be at least 6 characters.',errEmail:'Invalid email address.',errNoPw:'Enter your password.',errNoEmail:'Enter your email.',errMany:'Too many attempts. Wait a moment.',errNet:'No internet connection.',errGeneric:'Something went wrong: ',untitled:'(empty note)',notes:'Notes',folders:'Folders',menu:'Menu',noFolder:'No folder',folder:'Folder',searchFolders:'Search folders or notes',search:'Search',noMatchNote:'No matching notes.',noNotes:'No notes yet. Tap + to add one.',folderEmpty:'This folder is empty.',noMatchFolder:'No matching folders or notes.',noFolders:'No folders yet. Tap + to create one.',backup:'Backup (download .json)',restore:'Restore (.json / .txt)',signOut:'Sign out',language:'Language',newNote:'New note',newList:'New checklist',cancel:'Cancel',checklist:'Checklist',note:'Note',findInNote:'Search in this note',title:'Title',writeNote:'Write a note...',item:'Item',addItem:'Add item',results:'results',edit:'Edit',done:'Done',back:'Back',confirmDelNote:'Delete this note?',folderName:'Folder name:',folderEmoji:'Emoji (optional):',confirmDelFolder:'Delete folder "{n}"?',folderHasNotes:'This folder has {n} notes.\nOK = delete the notes too\nCancel = move the notes to "No folder"',importDone:'{n} notes and {f} folders imported.',importBad:'Unreadable files (unsupported format): ',importFail:'Import failed: ',saveFail:'Could not save: '},
+  en:{_name:'English',app:'Notes',email:'Email',password:'Password',signIn:'Sign in',signUp:'Create account',forgot:'Forgot password',resetSent:'Reset link sent to your email.',errCred:'Wrong email or password.',errExists:'This email is already registered.',errWeak:'Password must be at least 6 characters.',errEmail:'Invalid email address.',errNoPw:'Enter your password.',errNoEmail:'Enter your email.',errMany:'Too many attempts. Wait a moment.',errNet:'No internet connection.',errGeneric:'Something went wrong: ',untitled:'(empty note)',notes:'Notes',folders:'Folders',menu:'Menu',noFolder:'No folder',folder:'Folder',searchFolders:'Search folders or notes',search:'Search',noMatchNote:'No matching notes.',noNotes:'No notes yet. Tap + to add one.',folderEmpty:'This folder is empty.',noMatchFolder:'No matching folders or notes.',noFolders:'No folders yet. Tap + to create one.',backup:'Backup (download .json)',restore:'Restore (.json / .txt)',signOut:'Sign out',language:'Language',newNote:'New note',newList:'New checklist',cancel:'Cancel',checklist:'Checklist',note:'Note',findInNote:'Search in this note',title:'Title',writeNote:'Write a note...',item:'Item',addItem:'Add item',results:'results',edit:'Edit',done:'Done',delete:'Delete',back:'Back',confirmDelNote:'Delete this note?',folderName:'Folder name:',folderEmoji:'Emoji (optional):',confirmDelFolder:'Delete folder "{n}"?',folderHasNotes:'This folder has {n} notes.\nOK = delete the notes too\nCancel = move the notes to "No folder"',importDone:'{n} notes and {f} folders imported.',importBad:'Unreadable files (unsupported format): ',importFail:'Import failed: ',saveFail:'Could not save: '},
 };
 let lang = 'en';
 document.documentElement.lang = lang;
@@ -116,7 +127,7 @@ const errKeys = {'auth/invalid-credential':'errCred','auth/invalid-login-credent
 
 let user = null, notes = [], folders = [], unsubs = [];
 let view = {n:'notes'}, q = '', ed = null, prev = null, saveT = null;
-let fm = [], fi = -1, fq = '';
+let fm = [], fi = -1, fq = '', lcur = -1, fmode = '';
 
 /* ---------- Giriş ---------- */
 onAuthStateChanged(auth, u => {
@@ -159,18 +170,53 @@ const col = name => collection(db, 'users', user.uid, name);
 const sameF = n => view.f === 'none' ? !n.folderId : n.folderId === view.f;
 
 /* ---------- Ekranlar ---------- */
+const SORT_LABELS = {modified:'Sort by modified time', created:'Sort by created time', alpha:'Sort alphabetically'};
+const sorts = {notes:'modified', folders:'modified'};
+try { Object.assign(sorts, JSON.parse(localStorage.getItem('sorts') || '{}')); } catch (_) {}
+const sortKind = () => view.n === 'folders' ? 'folders' : 'notes';
+const sortBar = () => `<button class="sortbar" data-a="sort">${SORT_LABELS[sorts[sortKind()]] || SORT_LABELS.modified} ▼</button>`;
+function sortList(list, kind, nameOf) {
+  const k = sorts[kind];
+  const t = x => fold(String(nameOf(x)).replace(/^[^\p{L}\p{N}]+/u, ''));
+  return list.slice().sort(k === 'alpha' ? (a, b) => t(a).localeCompare(t(b))
+    : k === 'created' ? (a, b) => (b.created || b.updated || 0) - (a.created || a.updated || 0) : byTime);
+}
+const hl = text => {
+  text = String(text ?? ''); const k = fold(q);
+  if (!k) return esc(text);
+  const f = fold(text); let out = '', last = 0, p = 0;
+  while ((p = f.indexOf(k, p)) > -1) { out += esc(text.slice(last, p)) + '<mark>' + esc(text.slice(p, p + k.length)) + '</mark>'; last = p + k.length; p = last; }
+  return out + esc(text.slice(last));
+};
+const searchBar = ph => `<div class="fbar"><input class="sb" id="q" type="search" placeholder="${ph}" value="${esc(q)}"><span id="lc"></span><button class="ib" data-a="lprev">▲</button><button class="ib" data-a="lnext">▼</button></div>`;
+function markCur(cs, noScroll) {
+  cs = cs || document.querySelectorAll('#list .card');
+  cs.forEach((c, i) => c.classList.toggle('cur', i === lcur));
+  const lc = $('#lc'); if (lc) lc.textContent = q ? (cs.length ? (lcur >= 0 ? (lcur + 1) + '/' : '') + cs.length : '0') : '';
+  if (!noScroll && lcur >= 0 && cs[lcur]) scrollToEl(cs[lcur], $('#list'));
+}
+function listNav(d) {
+  const cs = document.querySelectorAll('#list .card'); if (!cs.length || !q) return;
+  lcur = (lcur + d + cs.length) % cs.length; markCur(cs);
+}
 function render() {
   if (!user) { authView(); return; }
   if (view.n === 'editor') { editorView(); return; }
   const v = view.n, fo = folders.find(f => f.id === view.f);
-  let title = v === 'notes' ? T('notes') : v === 'folders' ? T('folders') : v === 'menu' ? T('menu')
-    : view.f === 'none' ? T('noFolder') : (fo ? esc((fo.emoji || '📁') + ' ' + fo.name) : T('folder'));
-  const back = v === 'folder' ? `<button class="hb back" data-a="back">← ${T('back')}</button>` : '';
-  const acts = (v === 'folder' && fo) ? '<button class="ib" data-a="editf">✏️</button><button class="ib" data-a="delf">🗑️</button>' : '';
-  const search = v === 'menu' ? '' :
-    `<input class="sb" id="q" type="search" placeholder="${v === 'folders' ? T('searchFolders') : T('search')}" value="${esc(q)}">`;
+  const hb = (a, cls, label, on) => `<button class="hb ${cls} ${on ? 'on' : ''}" data-a="${a}">${label}</button>`;
+  let head;
+  if (v === 'folders') {
+    head = `<div class="top"><h1>${T('folders')}</h1>${hb('fm_rename', 'edit', fmode === 'rename' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'rename')}${hb('fm_delete', 'del', fmode === 'delete' ? '✓ ' + T('done') : '🗑️ ' + T('delete'), fmode === 'delete')}</div>`;
+  } else if (v === 'folder') {
+    const title = view.f === 'none' ? T('noFolder') : (fo ? esc((fo.emoji || '📁') + ' ' + fo.name) : T('folder'));
+    const real = view.f !== 'none' && fo;
+    head = `<div class="top"><button class="hb back" data-a="back">← ${T('back')}</button><span class="sp"></span>${real ? hb('editf', 'edit', '✏️ ' + T('edit')) + hb('delf', 'del', '🗑️ ' + T('delete')) : ''}</div><h1 class="ft">${title}</h1>`;
+  } else {
+    head = `<div class="top"><h1>${v === 'notes' ? T('notes') : T('menu')}</h1></div>`;
+  }
+  const search = v === 'menu' ? '' : searchBar(v === 'folders' ? T('searchFolders') : T('search'));
   const showFab = v !== 'menu';
-  app.innerHTML = `<header><div class="top">${back}<h1>${title}</h1>${acts}</div>${search}</header>
+  app.innerHTML = `<header>${head}${search}${v === 'menu' ? '' : sortBar()}</header>
     <div id="list"></div>
     ${showFab ? '<button class="fab" data-a="fab">+</button>' : ''}
     <nav>
@@ -183,16 +229,16 @@ function render() {
 function refresh() { if (view.n !== 'editor' && user) renderList(); }
 
 function noteCard(n) {
-  return `<button class="card" data-a="openn" data-id="${n.id}"><div class="t">${esc(ntitle(n))}</div><div class="d">${fdate(n.updated)}</div></button>`;
+  return `<button class="card" data-a="openn" data-id="${n.id}"><div class="t">${hl(ntitle(n))}</div><div class="d">${fdate(n.updated)}</div></button>`;
 }
 function renderList() {
   const el = $('#list'); if (!el) return;
   const v = view.n; let h = '';
   if (v === 'notes') {
-    const l = notes.filter(match).sort(byTime);
+    const l = sortList(notes.filter(match), 'notes', ntitle);
     h = l.length ? l.map(noteCard).join('') : `<div class="empty">${q ? T('noMatchNote') : T('noNotes')}</div>`;
   } else if (v === 'folder') {
-    const l = notes.filter(n => sameF(n) && match(n)).sort(byTime);
+    const l = sortList(notes.filter(n => sameF(n) && match(n)), 'notes', ntitle);
     h = l.length ? l.map(noteCard).join('') : `<div class="empty">${q ? T('noMatchNote') : T('folderEmpty')}</div>`;
   } else if (v === 'folders') {
     const ql = fold(q);
@@ -200,19 +246,21 @@ function renderList() {
     const rows = [];
     const un = cnt('none');
     if (un && (!q || fold(T('noFolder')).includes(ql) || un)) rows.push({id:'none', name:T('noFolder'), emoji:'🗂️', c:un});
-    folders.slice().sort(byTime).forEach(f => {
+    sortList(folders, 'folders', f => f.name).forEach(f => {
       const c = cnt(f.id);
       if (!q || fold(f.name).includes(ql) || c) rows.push({...f, c: q ? c : notes.filter(n => n.folderId === f.id).length});
     });
-    h = rows.length ? rows.map(f => `<button class="card f" data-a="openf" data-id="${f.id}"><span class="em">${esc(f.emoji || '📁')}</span><div class="t">${esc(f.name)}</div><span class="badge">${f.c}</span></button>`).join('')
+    h = rows.length ? rows.map(f => `<button class="card f ${fmode}" data-a="${fmode ? (f.id === 'none' ? 'noop' : fmode === 'rename' ? 'frename' : 'fdelete') : 'openf'}" data-id="${f.id}"><span class="em">${esc(f.emoji || '📁')}</span><div class="t">${hl(f.name)}</div><span class="badge">${f.c}</span></button>`).join('')
       : `<div class="empty">${q ? T('noMatchFolder') : T('noFolders')}</div>`;
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)} (v8)</p>
+    h = `<div class="menu"><p>${esc(user.email)} (v10)</p>
       <button data-a="export">⬇️ ${T('backup')}</button>
       <button data-a="import">⬆️ ${T('restore')}</button>
       <button data-a="logout">🚪 ${T('signOut')}</button></div>`;
   }
+  if (v === 'folders' && fmode) h = `<div class="hint ${fmode}">${fmode === 'rename' ? 'Tap a folder to rename it' : 'Tap a folder to delete it'}</div>` + h;
   el.innerHTML = h;
+  lcur = q ? 0 : -1; markCur(null, true);
 }
 
 /* ---------- Not düzenleyici ---------- */
@@ -220,9 +268,9 @@ function openNote(id, type) {
   prev = {...view};
   if (id) {
     const n = notes.find(x => x.id === id); if (!n) return;
-    ed = {id, title:n.title || '', type:n.type || 'text', text:n.text || '', items:(n.items || []).map(i => ({...i})), folderId:n.folderId || '', isNew:false, editing:false, dirty:false};
+    ed = {id, created:n.created || n.updated || Date.now(), title:n.title || '', type:n.type || 'text', text:n.text || '', items:(n.items || []).map(i => ({...i})), folderId:n.folderId || '', isNew:false, editing:false, dirty:false};
   } else {
-    ed = {id: doc(col('notes')).id, title:'', type, text:'', items: type === 'list' ? [{t:'', d:false}] : [], folderId: (prev.n === 'folder' && prev.f !== 'none') ? prev.f : '', isNew:true, editing:true, dirty:false};
+    ed = {id: doc(col('notes')).id, created:Date.now(), title:'', type, text:'', items: type === 'list' ? [{t:'', d:false}] : [], folderId: (prev.n === 'folder' && prev.f !== 'none') ? prev.f : '', isNew:true, editing:true, dirty:false};
   }
   view = {n:'editor'}; fm = []; fi = -1; render();
   if (id && q) { $('#fq').value = q; doFind(); }
@@ -238,8 +286,8 @@ function viewHTML() {
   fm.forEach((pos, k) => { out += esc(txt.slice(last, pos)) + `<mark class="${k === fi ? 'cur' : ''}">` + esc(txt.slice(pos, pos + len)) + '</mark>'; last = pos + len; });
   return out + esc(txt.slice(last));
 }
-function scrollToEl(el) {
-  const c = document.querySelector('.ed'); if (!c || !el) return;
+function scrollToEl(el, cont) {
+  const c = cont || document.querySelector('.ed'); if (!c || !el) return;
   c.scrollTop += el.getBoundingClientRect().top - c.getBoundingClientRect().top - c.clientHeight / 3;
   window.scrollTo(0, 0);
 }
@@ -264,7 +312,7 @@ async function saveNote() {
   const empty = !ed.title.trim() && !ed.text.trim() && !ed.items.some(i => i.t.trim());
   if (empty && ed.isNew) return;
   ed.isNew = false; ed.dirty = false;
-  const data = {title:ed.title, type:ed.type, text:ed.text, items:ed.items, folderId:ed.folderId || '', updated:Date.now()};
+  const data = {title:ed.title, type:ed.type, text:ed.text, items:ed.items, folderId:ed.folderId || '', created:ed.created, updated:Date.now()};
   try { await setDoc(doc(db, 'users', user.uid, 'notes', ed.id), data); } catch (e) { if (ed) ed.dirty = true; alert(T('saveFail') + e.message); }
 }
 function doFind() {
@@ -294,7 +342,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, id = el.dataset.id, i = +el.dataset.i;
   if (a === 'login' || a === 'signup' || a === 'reset') return authDo(a);
-  if (a === 'tab') { view = {n:id}; q = ''; return render(); }
+  if (a === 'tab') { view = {n:id}; q = ''; fmode = ''; return render(); }
   if (a === 'openf') { view = {n:'folder', f:id}; q = ''; return render(); }
   if (a === 'back') { view = {n:'folders'}; q = ''; return render(); }
   if (a === 'openn') return openNote(id);
@@ -307,8 +355,19 @@ document.addEventListener('click', async e => {
   }
   if (a === 'sheetx') return document.querySelector('.sheet')?.remove();
   if (a === 'newnote' || a === 'newlist') { document.querySelector('.sheet')?.remove(); return openNote(null, a === 'newlist' ? 'list' : 'text'); }
-  if (a === 'editf') return editFolder();
-  if (a === 'delf') return delFolder();
+  if (a === 'editf') return editFolder(view.f);
+  if (a === 'delf') return delFolder(view.f);
+  if (a === 'frename') return editFolder(id);
+  if (a === 'fdelete') return delFolder(id);
+  if (a === 'fm_rename' || a === 'fm_delete') { const m = a === 'fm_rename' ? 'rename' : 'delete'; fmode = fmode === m ? '' : m; return render(); }
+  if (a === 'sort') {
+    const kind = sortKind(), sh = document.createElement('div'); sh.className = 'sheet';
+    sh.innerHTML = '<div>' + Object.keys(SORT_LABELS).map(k => `<button data-a="setsort" data-id="${k}">${sorts[kind] === k ? '✓ ' : ''}${SORT_LABELS[k]}</button>`).join('') + `<button data-a="sheetx">${T('cancel')}</button></div>`;
+    return document.body.appendChild(sh);
+  }
+  if (a === 'setsort') { sorts[sortKind()] = id; try { localStorage.setItem('sorts', JSON.stringify(sorts)); } catch (_) {} document.querySelector('.sheet')?.remove(); return render(); }
+  if (a === 'lprev') return listNav(-1);
+  if (a === 'lnext') return listNav(1);
   if (a === 'deln') {
     if (!confirm(T('confirmDelNote'))) return;
     clearTimeout(saveT);
@@ -355,6 +414,7 @@ app.addEventListener('keydown', e => {
     ed.items.splice(i + 1, 0, {t:'', d:false}); $('#items').innerHTML = itemsHTML();
     document.querySelectorAll('.iti')[i + 1].focus(); scheduleSave();
   } else if (e.key === 'Enter' && e.target.id === 'fq') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
+  else if (e.key === 'Enter' && e.target.id === 'q') { e.preventDefault(); listNav(e.shiftKey ? -1 : 1); }
 });
 window.addEventListener('pagehide', () => { if (ed) saveNote(); });
 
@@ -362,17 +422,17 @@ window.addEventListener('pagehide', () => { if (ed) saveNote(); });
 async function newFolder() {
   const name = (prompt(T('folderName')) || '').trim(); if (!name) return;
   const emoji = (prompt(T('folderEmoji'), '📁') || '📁').trim();
-  await setDoc(doc(col('folders')), {name, emoji, updated:Date.now()});
+  await setDoc(doc(col('folders')), {name, emoji, created:Date.now(), updated:Date.now()});
 }
-async function editFolder() {
-  const f = folders.find(x => x.id === view.f); if (!f) return;
+async function editFolder(id) {
+  const f = folders.find(x => x.id === id); if (!f) return;
   const name = (prompt(T('folderName'), f.name) || '').trim(); if (!name) return;
   const emoji = (prompt(T('folderEmoji'), f.emoji || '📁') || '📁').trim();
-  await setDoc(doc(db, 'users', user.uid, 'folders', f.id), {name, emoji, updated:Date.now()});
+  await setDoc(doc(db, 'users', user.uid, 'folders', f.id), {name, emoji, created:f.created || f.updated, updated:Date.now()});
   render();
 }
-async function delFolder() {
-  const f = folders.find(x => x.id === view.f); if (!f) return;
+async function delFolder(id) {
+  const f = folders.find(x => x.id === id); if (!f) return;
   if (!confirm(T('confirmDelFolder').replace('{n}', f.name))) return;
   const inside = notes.filter(n => n.folderId === f.id);
   const delNotes = inside.length && confirm(T('folderHasNotes').replace('{n}', inside.length));
@@ -411,7 +471,10 @@ async function importFiles(files) {
     let fid = n.folderId || '';
     if (!fid && n.folder) fid = folderByName(n.folder);
     const items = Array.isArray(n.items) ? n.items.map(i => ({t:String(i.t ?? ''), d:!!i.d})) : [];
-    ops.push([doc(db,'users',user.uid,'notes',id), {title:String(n.title || ''), type:n.type === 'list' ? 'list' : 'text', text:String(n.text ?? n.note ?? ''), items, folderId:fid, updated:Number(n.updated) || Date.now()}]);
+    const ref = doc(db,'users',user.uid,'notes',id), upd = Number(n.updated) || Date.now(), cr = Number(n.created) || upd;
+    const ex = notes.find(x => x.id === id);
+    if (ex && (ex.updated || 0) >= upd) { if (!ex.created) ops.push([ref, {created:cr}, true]); }
+    else ops.push([ref, {title:String(n.title || ''), type:n.type === 'list' ? 'list' : 'text', text:String(n.text ?? n.note ?? ''), items, folderId:fid, created:cr, updated:upd}]);
     nNotes++;
   };
   for (const f of files) {
@@ -420,7 +483,7 @@ async function importFiles(files) {
       try {
         const d = JSON.parse(txt);
         const nl = Array.isArray(d) ? d : (d.notes || []), fl = Array.isArray(d) ? [] : (d.folders || []);
-        fl.forEach(x => { const id = String(x.id); ops.push([doc(db,'users',user.uid,'folders',id), {name:String(x.name || 'Folder'), emoji:x.emoji || '📁', updated:Number(x.updated) || Date.now()}]); fmap[String(x.name || '').toLowerCase()] = id; nFolders++; });
+        fl.forEach(x => { const id = String(x.id), ref = doc(db,'users',user.uid,'folders',id), upd = Number(x.updated) || Date.now(), cr = Number(x.created) || upd; const ex = folders.find(y => y.id === id); if (ex) { if (!ex.created) ops.push([ref, {created:cr}, true]); } else ops.push([ref, {name:String(x.name || 'Folder'), emoji:x.emoji || '📁', created:cr, updated:upd}]); fmap[String(x.name || '').toLowerCase()] = id; nFolders++; });
         nl.forEach(addNote);
       } catch (e) { bad.push(f.name); }
     } else if (/\.txt$/i.test(f.name)) {
@@ -428,7 +491,7 @@ async function importFiles(files) {
     } else bad.push(f.name);
   }
   for (let i = 0; i < ops.length; i += 400) {
-    const b = writeBatch(db); ops.slice(i, i + 400).forEach(([r, d]) => b.set(r, d));
+    const b = writeBatch(db); ops.slice(i, i + 400).forEach(([r, d, m]) => m ? b.set(r, d, {merge:true}) : b.set(r, d));
     try { await b.commit(); } catch (e) { alert(T('importFail') + e.message); return; }
   }
   alert(T('importDone').replace('{n}', nNotes).replace('{f}', nFolders) + (bad.length ? '\n' + T('importBad') + bad.join(', ') : ''));
