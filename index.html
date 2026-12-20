@@ -87,6 +87,22 @@ h1.ft{margin:8px 2px 2px;font-size:22px;font-weight:600}
 .hb.del.on{background:#f08a7a;color:#102}
 #lc{color:var(--mute);min-width:36px;text-align:center;font-size:13px}
 .sortbar{width:100%;margin-top:8px;padding:8px;background:#2f2f2f;border:1px solid var(--line);border-radius:8px;text-align:center;font-weight:600}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+.dlg{background:var(--bar);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:420px}
+.dlg p{margin:0 0 12px;font-size:17px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.dinp{width:100%;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;outline:none;margin-bottom:12px}
+.dbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.dbtns button{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.dbtns .pri{background:var(--ac);color:#102;border-color:var(--ac);font-weight:700}
+.dbtns .dng{background:#f08a7a;color:#102;border-color:#f08a7a;font-weight:700}
+.selbar{display:none;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg)}
+.selcount{flex:1;text-align:center;color:var(--mute)}
+.card.sel{background:#2a0f0b;border-color:#f08a7a;outline:2px solid #f08a7a}
+.chk{font-size:24px;color:#f08a7a}
+.hb:disabled{opacity:.4}
+.tw{flex:1;min-width:0}
+.tw .t{flex:none}
+.sub{color:var(--mute);font-size:13px;font-weight:400;margin-top:2px}
 </style>
 </head>
 <body>
@@ -125,19 +141,20 @@ document.documentElement.lang = lang;
 const T = k => (L[lang] && L[lang][k]) ?? L.en[k] ?? k;
 const errKeys = {'auth/invalid-credential':'errCred','auth/invalid-login-credentials':'errCred','auth/email-already-in-use':'errExists','auth/weak-password':'errWeak','auth/invalid-email':'errEmail','auth/missing-password':'errNoPw','auth/missing-email':'errNoEmail','auth/too-many-requests':'errMany','auth/network-request-failed':'errNet'};
 
-let user = null, notes = [], folders = [], unsubs = [];
+let user = null, notes = [], folders = [], trashNotes = [], trashFolders = [], unsubs = [];
 let view = {n:'notes'}, q = '', ed = null, prev = null, saveT = null;
-let fm = [], fi = -1, fq = '', lcur = -1, fmode = '';
+let fm = [], fi = -1, fq = '', lcur = -1, fmode = '', selOn = false;
+const sel = new Set();
 
 /* ---------- Giriş ---------- */
 onAuthStateChanged(auth, u => {
   unsubs.forEach(f => f()); unsubs = [];
-  user = u; notes = []; folders = [];
+  user = u; notes = []; folders = []; trashNotes = []; trashFolders = [];
   if (!u) { authView(); return; }
   view = {n:'notes'}; q = '';
   const base = ['users', u.uid];
-  unsubs.push(onSnapshot(collection(db, ...base, 'notes'), s => { notes = s.docs.map(d => ({id:d.id, ...d.data()})); refresh(); }));
-  unsubs.push(onSnapshot(collection(db, ...base, 'folders'), s => { folders = s.docs.map(d => ({id:d.id, ...d.data()})); refresh(); }));
+  unsubs.push(onSnapshot(collection(db, ...base, 'notes'), s => { const all = s.docs.map(d => ({id:d.id, ...d.data()})); notes = all.filter(n => !n.deleted); trashNotes = all.filter(n => n.deleted); refresh(); }));
+  unsubs.push(onSnapshot(collection(db, ...base, 'folders'), s => { const all = s.docs.map(d => ({id:d.id, ...d.data()})); folders = all.filter(f => !f.deleted); trashFolders = all.filter(f => f.deleted); refresh(); }));
   render();
 });
 
@@ -206,30 +223,34 @@ function render() {
   const hb = (a, cls, label, on) => `<button class="hb ${cls} ${on ? 'on' : ''}" data-a="${a}">${label}</button>`;
   let head;
   if (v === 'folders') {
-    head = `<div class="top"><h1>${T('folders')}</h1>${hb('fm_rename', 'edit', fmode === 'rename' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'rename')}${hb('fm_delete', 'del', fmode === 'delete' ? '✓ ' + T('done') : '🗑️ ' + T('delete'), fmode === 'delete')}</div>`;
+    head = `<div class="top"><h1>${T('folders')}</h1>${hb('fm_rename', 'edit', fmode === 'rename' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'rename')}${hb('selstart', 'del', selOn ? '✕ Cancel' : '🗑️ ' + T('delete'), selOn)}</div>`;
   } else if (v === 'folder') {
     const title = view.f === 'none' ? T('noFolder') : (fo ? esc((fo.emoji || '📁') + ' ' + fo.name) : T('folder'));
     const real = view.f !== 'none' && fo;
-    head = `<div class="top"><button class="hb back" data-a="back">← ${T('back')}</button><span class="sp"></span>${real ? hb('editf', 'edit', '✏️ ' + T('edit')) + hb('delf', 'del', '🗑️ ' + T('delete')) : ''}</div><h1 class="ft">${title}</h1>`;
+    head = `<div class="top"><button class="hb back" data-a="back">← ${T('back')}</button><span class="sp"></span>${real ? hb('editf', 'edit', '✏️ ' + T('edit')) + hb('selstart', 'del', selOn ? '✕ Cancel' : '🗑️ ' + T('delete'), selOn) : ''}</div><h1 class="ft">${title}</h1>`;
+  } else if (v === 'trash') {
+    head = `<div class="top"><button class="hb back" data-a="mback">← ${T('back')}</button><span class="sp"></span><button class="hb del" data-a="tempty">🗑️ Empty</button></div><h1 class="ft">Deleted items</h1>`;
   } else {
     head = `<div class="top"><h1>${v === 'notes' ? T('notes') : T('menu')}</h1></div>`;
   }
-  const search = v === 'menu' ? '' : searchBar(v === 'folders' ? T('searchFolders') : T('search'));
-  const showFab = v !== 'menu';
-  app.innerHTML = `<header>${head}${search}${v === 'menu' ? '' : sortBar()}</header>
+  const search = (v === 'menu' || v === 'trash') ? '' : searchBar(v === 'folders' ? T('searchFolders') : T('search'));
+  const showFab = v !== 'menu' && v !== 'trash' && !selOn;
+  app.innerHTML = `<header>${head}${search}${(v === 'menu' || v === 'trash') ? '' : sortBar()}</header>
     <div id="list"></div>
+    <div id="selbar" class="selbar"></div>
     ${showFab ? '<button class="fab" data-a="fab">+</button>' : ''}
     <nav>
       <button data-a="tab" data-id="notes" class="${v === 'notes' ? 'on' : ''}"><span>📝</span>${T('notes')}</button>
       <button data-a="tab" data-id="folders" class="${v === 'folders' || v === 'folder' ? 'on' : ''}"><span>📁</span>${T('folders')}</button>
-      <button data-a="tab" data-id="menu" class="${v === 'menu' ? 'on' : ''}"><span>☰</span>${T('menu')}</button>
+      <button data-a="tab" data-id="menu" class="${v === 'menu' || v === 'trash' ? 'on' : ''}"><span>☰</span>${T('menu')}</button>
     </nav>`;
   renderList();
 }
 function refresh() { if (view.n !== 'editor' && user) renderList(); }
 
 function noteCard(n) {
-  return `<button class="card" data-a="openn" data-id="${n.id}"><div class="t">${hl(ntitle(n))}</div><div class="d">${fdate(n.updated)}</div></button>`;
+  const sm = selOn && view.n === 'folder', on = sm && sel.has(n.id);
+  return `<button class="card${on ? ' sel' : ''}" data-a="${sm ? 'seltoggle' : 'openn'}" data-id="${n.id}">${sm ? `<span class="chk">${on ? '☑' : '☐'}</span>` : ''}<div class="t">${hl(ntitle(n))}</div><div class="d">${fdate(n.updated)}</div></button>`;
 }
 function renderList() {
   const el = $('#list'); if (!el) return;
@@ -250,17 +271,25 @@ function renderList() {
       const c = cnt(f.id);
       if (!q || fold(f.name).includes(ql) || c) rows.push({...f, c: q ? c : notes.filter(n => n.folderId === f.id).length});
     });
-    h = rows.length ? rows.map(f => `<button class="card f ${fmode}" data-a="${fmode ? (f.id === 'none' ? 'noop' : fmode === 'rename' ? 'frename' : 'fdelete') : 'openf'}" data-id="${f.id}"><span class="em">${esc(f.emoji || '📁')}</span><div class="t">${hl(f.name)}</div><span class="badge">${f.c}</span></button>`).join('')
+    h = rows.length ? rows.map(f => `<button class="card f ${fmode}${selOn && sel.has(f.id) ? ' sel' : ''}" data-a="${selOn ? (f.id === 'none' ? 'noop' : 'seltoggle') : fmode ? (f.id === 'none' ? 'noop' : 'frename') : 'openf'}" data-id="${f.id}">${selOn && f.id !== 'none' ? `<span class="chk">${sel.has(f.id) ? '☑' : '☐'}</span>` : ''}<span class="em">${esc(f.emoji || '📁')}</span><div class="t">${hl(f.name)}</div><span class="badge">${f.c}</span></button>`).join('')
       : `<div class="empty">${q ? T('noMatchFolder') : T('noFolders')}</div>`;
+  } else if (v === 'trash') {
+    const items = [...trashFolders.map(f => ({k:'f:' + f.id, kind:'folder', title:(f.emoji || '📁') + ' ' + f.name, d:f.deleted})),
+      ...trashNotes.map(n => ({k:'n:' + n.id, kind:'note', title:ntitle(n), d:n.deleted}))].sort((a, b) => b.d - a.d);
+    h = items.length
+      ? '<div class="hint rename">Tap to select. Restore puts items back. Delete forever cannot be undone.</div>' + items.map(i => `<button class="card${sel.has(i.k) ? ' sel' : ''}" data-a="seltoggle" data-id="${i.k}"><span class="chk">${sel.has(i.k) ? '☑' : '☐'}</span><div class="tw"><div class="t">${esc(i.title)}</div><div class="sub">${i.kind} · deleted ${fdate(i.d)}</div></div></button>`).join('')
+      : '<div class="empty">Nothing here. Deleted items show up here.</div>';
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)} (v10)</p>
+    h = `<div class="menu"><p>${esc(user.email)} (v12)</p>
       <button data-a="export">⬇️ ${T('backup')}</button>
       <button data-a="import">⬆️ ${T('restore')}</button>
-      <button data-a="logout">🚪 ${T('signOut')}</button></div>`;
+      <button data-a="trashopen">🗑️ Deleted items (${trashNotes.length + trashFolders.length})</button><button data-a="logout">🚪 ${T('signOut')}</button></div>`;
   }
-  if (v === 'folders' && fmode) h = `<div class="hint ${fmode}">${fmode === 'rename' ? 'Tap a folder to rename it' : 'Tap a folder to delete it'}</div>` + h;
+  if (v === 'folders' && fmode) h = `<div class="hint rename">Tap a folder to rename it</div>` + h;
+  if (selOn) h = `<div class="hint delete">Tap to select what to delete. Then press Delete below.</div>` + h;
   el.innerHTML = h;
   lcur = q ? 0 : -1; markCur(null, true);
+  renderSelBar();
 }
 
 /* ---------- Not düzenleyici ---------- */
@@ -313,7 +342,7 @@ async function saveNote() {
   if (empty && ed.isNew) return;
   ed.isNew = false; ed.dirty = false;
   const data = {title:ed.title, type:ed.type, text:ed.text, items:ed.items, folderId:ed.folderId || '', created:ed.created, updated:Date.now()};
-  try { await setDoc(doc(db, 'users', user.uid, 'notes', ed.id), data); } catch (e) { if (ed) ed.dirty = true; alert(T('saveFail') + e.message); }
+  try { await setDoc(doc(db, 'users', user.uid, 'notes', ed.id), data); } catch (e) { if (ed) ed.dirty = true; notify(T('saveFail') + e.message); }
 }
 function doFind() {
   fq = $('#fq').value || ''; const s = fold(fq); fm = []; fi = -1;
@@ -342,9 +371,9 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, id = el.dataset.id, i = +el.dataset.i;
   if (a === 'login' || a === 'signup' || a === 'reset') return authDo(a);
-  if (a === 'tab') { view = {n:id}; q = ''; fmode = ''; return render(); }
-  if (a === 'openf') { view = {n:'folder', f:id}; q = ''; return render(); }
-  if (a === 'back') { view = {n:'folders'}; q = ''; return render(); }
+  if (a === 'tab') { view = {n:id}; q = ''; fmode = ''; selOn = false; sel.clear(); return render(); }
+  if (a === 'openf') { view = {n:'folder', f:id}; q = ''; selOn = false; sel.clear(); return render(); }
+  if (a === 'back') { view = {n:'folders'}; q = ''; selOn = false; sel.clear(); return render(); }
   if (a === 'openn') return openNote(id);
   if (a === 'close') return closeNote();
   if (a === 'fab') {
@@ -356,10 +385,17 @@ document.addEventListener('click', async e => {
   if (a === 'sheetx') return document.querySelector('.sheet')?.remove();
   if (a === 'newnote' || a === 'newlist') { document.querySelector('.sheet')?.remove(); return openNote(null, a === 'newlist' ? 'list' : 'text'); }
   if (a === 'editf') return editFolder(view.f);
-  if (a === 'delf') return delFolder(view.f);
   if (a === 'frename') return editFolder(id);
-  if (a === 'fdelete') return delFolder(id);
-  if (a === 'fm_rename' || a === 'fm_delete') { const m = a === 'fm_rename' ? 'rename' : 'delete'; fmode = fmode === m ? '' : m; return render(); }
+  if (a === 'selstart') { selOn = !selOn; sel.clear(); fmode = ''; return render(); }
+  if (a === 'selcancel') { selOn = false; sel.clear(); return render(); }
+  if (a === 'seltoggle') { sel.has(id) ? sel.delete(id) : sel.add(id); el.classList.toggle('sel', sel.has(id)); const k = el.querySelector('.chk'); if (k) k.textContent = sel.has(id) ? '☑' : '☐'; return renderSelBar(); }
+  if (a === 'seldo') return deleteSelected();
+  if (a === 'trashopen') { view = {n:'trash'}; q = ''; selOn = true; sel.clear(); return render(); }
+  if (a === 'mback') { view = {n:'menu'}; selOn = false; sel.clear(); return render(); }
+  if (a === 'trestore') return trashAction('restore');
+  if (a === 'tforever') return trashAction('forever');
+  if (a === 'tempty') return trashAction('empty');
+  if (a === 'fm_rename') { fmode = fmode === 'rename' ? '' : 'rename'; selOn = false; sel.clear(); return render(); }
   if (a === 'sort') {
     const kind = sortKind(), sh = document.createElement('div'); sh.className = 'sheet';
     sh.innerHTML = '<div>' + Object.keys(SORT_LABELS).map(k => `<button data-a="setsort" data-id="${k}">${sorts[kind] === k ? '✓ ' : ''}${SORT_LABELS[k]}</button>`).join('') + `<button data-a="sheetx">${T('cancel')}</button></div>`;
@@ -369,9 +405,9 @@ document.addEventListener('click', async e => {
   if (a === 'lprev') return listNav(-1);
   if (a === 'lnext') return listNav(1);
   if (a === 'deln') {
-    if (!confirm(T('confirmDelNote'))) return;
+    if ((await ask(T('confirmDelNote') + '\n\nYou can restore it from Menu → Deleted items.', {ok:'Delete', danger:true})).r !== 'ok') return;
     clearTimeout(saveT);
-    try { await deleteDoc(doc(db, 'users', user.uid, 'notes', ed.id)); } catch (_) {}
+    if (!ed.isNew) { try { await setDoc(doc(db, 'users', user.uid, 'notes', ed.id), {deleted:Date.now()}, {merge:true}); } catch (_) {} }
     ed = null; view = prev || {n:'notes'}; return render();
   }
   if (a === 'toggleedit') {
@@ -420,27 +456,90 @@ window.addEventListener('pagehide', () => { if (ed) saveNote(); });
 
 /* ---------- Klasörler ---------- */
 async function newFolder() {
-  const name = (prompt(T('folderName')) || '').trim(); if (!name) return;
-  const emoji = (prompt(T('folderEmoji'), '📁') || '📁').trim();
+  const name = ((await askText(T('folderName'))) || '').trim(); if (!name) return;
+  const emoji = ((await askText(T('folderEmoji'), '📁')) || '📁').trim();
   await setDoc(doc(col('folders')), {name, emoji, created:Date.now(), updated:Date.now()});
 }
 async function editFolder(id) {
   const f = folders.find(x => x.id === id); if (!f) return;
-  const name = (prompt(T('folderName'), f.name) || '').trim(); if (!name) return;
-  const emoji = (prompt(T('folderEmoji'), f.emoji || '📁') || '📁').trim();
+  const name = ((await askText(T('folderName'), f.name)) || '').trim(); if (!name) return;
+  const emoji = ((await askText(T('folderEmoji'), f.emoji || '📁')) || '📁').trim();
   await setDoc(doc(db, 'users', user.uid, 'folders', f.id), {name, emoji, created:f.created || f.updated, updated:Date.now()});
   render();
 }
-async function delFolder(id) {
-  const f = folders.find(x => x.id === id); if (!f) return;
-  if (!confirm(T('confirmDelFolder').replace('{n}', f.name))) return;
-  const inside = notes.filter(n => n.folderId === f.id);
-  const delNotes = inside.length && confirm(T('folderHasNotes').replace('{n}', inside.length));
-  const b = writeBatch(db);
-  inside.forEach(n => { const r = doc(db, 'users', user.uid, 'notes', n.id); delNotes ? b.delete(r) : b.update(r, {folderId:''}); });
-  b.delete(doc(db, 'users', user.uid, 'folders', f.id));
-  await b.commit();
-  view = {n:'folders'}; q = ''; render();
+function ask(msg, o = {}) {
+  return new Promise(res => {
+    const w = document.createElement('div'); w.className = 'modal';
+    w.innerHTML = `<div class="dlg"><p>${esc(msg)}</p>${o.input !== undefined ? `<input class="dinp" value="${esc(o.input)}">` : ''}<div class="dbtns">${o.extra ? `<button data-r="extra">${esc(o.extra)}</button>` : ''}${o.cancel === false ? '' : `<button data-r="cancel">${esc(o.cancel || 'Cancel')}</button>`}<button data-r="ok" class="${o.danger ? 'dng' : 'pri'}">${esc(o.ok || 'OK')}</button></div></div>`;
+    const inp = w.querySelector('.dinp');
+    const done = r => { const v = inp ? inp.value : undefined; w.remove(); res({r, v}); };
+    w.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) done(b.dataset.r); else if (e.target === w && o.cancel !== false) done('cancel'); });
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') done('ok'); });
+    document.body.appendChild(w); if (inp) { inp.focus(); inp.select(); }
+  });
+}
+const askText = async (msg, def) => { const r = await ask(msg, {input: def ?? ''}); return r.r === 'ok' ? r.v : null; };
+const notify = msg => ask(msg, {cancel:false});
+
+const selVisible = () => [...document.querySelectorAll('#list .card[data-a="seltoggle"]')].map(c => c.dataset.id).filter(id => sel.has(id));
+function renderSelBar() {
+  const el = $('#selbar'); if (!el) return;
+  const n = selOn ? selVisible().length : 0;
+  el.style.display = selOn ? 'flex' : 'none';
+  if (view.n === 'trash') {
+    el.innerHTML = `<button class="hb edit ${n ? 'on' : ''}" data-a="trestore" ${n ? '' : 'disabled'}>↩ Restore (${n})</button><span class="selcount">${n} selected</span><button class="hb del ${n ? 'on' : ''}" data-a="tforever" ${n ? '' : 'disabled'}>Delete forever</button>`;
+    return;
+  }
+  el.innerHTML = selOn ? `<button class="hb back" data-a="selcancel">Cancel</button><span class="selcount">${n} selected</span><button class="hb del ${n ? 'on' : ''}" data-a="seldo" ${n ? '' : 'disabled'}>🗑️ Delete (${n})</button>` : '';
+}
+async function trashAction(kind) {
+  const keys = kind === 'empty' ? [...trashFolders.map(f => 'f:' + f.id), ...trashNotes.map(n => 'n:' + n.id)] : selVisible();
+  if (!keys.length) return;
+  const nn = keys.filter(k => k[0] === 'n').length, nf = keys.length - nn;
+  const what = [nf && nf + ' folder' + (nf > 1 ? 's' : ''), nn && nn + ' note' + (nn > 1 ? 's' : '')].filter(Boolean).join(' and ');
+  const b = writeBatch(db), U = ['users', user.uid];
+  if (kind === 'restore') {
+    const fdone = new Set(keys.filter(k => k[0] === 'f').map(k => k.slice(2)));
+    fdone.forEach(id => b.update(doc(db, ...U, 'folders', id), {deleted:0}));
+    keys.filter(k => k[0] === 'n').forEach(k => {
+      const n = trashNotes.find(x => x.id === k.slice(2)); if (!n) return;
+      const upd = {deleted:0};
+      if (n.folderId && !folders.some(f => f.id === n.folderId)) {
+        if (trashFolders.some(f => f.id === n.folderId)) { if (!fdone.has(n.folderId)) { fdone.add(n.folderId); b.update(doc(db, ...U, 'folders', n.folderId), {deleted:0}); } }
+        else upd.folderId = '';
+      }
+      b.update(doc(db, ...U, 'notes', n.id), upd);
+    });
+  } else {
+    const msg = (kind === 'empty' ? 'Permanently delete everything in Deleted items (' : 'Permanently delete ') + what + (kind === 'empty' ? ')' : '') + '?\n\nThis cannot be undone.';
+    if ((await ask(msg, {ok:'Delete forever', danger:true})).r !== 'ok') return;
+    keys.forEach(k => b.delete(doc(db, ...U, k[0] === 'f' ? 'folders' : 'notes', k.slice(2))));
+  }
+  try { await b.commit(); } catch (e) { await notify(T('saveFail') + e.message); return; }
+  sel.clear(); render();
+}
+async function deleteSelected() {
+  const ids = selVisible(); if (!ids.length) return;
+  const b = writeBatch(db), plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+  if (view.n === 'folder') {
+    const list = notes.filter(n => ids.includes(n.id)), titles = list.slice(0, 6).map(n => '• ' + ntitle(n)).join('\n') + (list.length > 6 ? '\n…' : '');
+    if ((await ask('Delete ' + plural(list.length, 'note') + '?\n\n' + titles + '\n\nYou can restore them from Menu → Deleted items.', {ok:'Delete', danger:true})).r !== 'ok') return;
+    list.forEach(n => b.update(doc(db, 'users', user.uid, 'notes', n.id), {deleted:Date.now()}));
+  } else {
+    const fl = folders.filter(f => ids.includes(f.id)), names = fl.slice(0, 6).map(f => '• ' + (f.emoji || '📁') + ' ' + f.name).join('\n') + (fl.length > 6 ? '\n…' : '');
+    if ((await ask('Delete ' + plural(fl.length, 'folder') + '?\n\n' + names + '\n\nYou can restore them from Menu → Deleted items.', {ok:'Delete', danger:true})).r !== 'ok') return;
+    const inside = notes.filter(n => ids.includes(n.folderId));
+    let delNotes = false;
+    if (inside.length) {
+      const r2 = await ask('These folders contain ' + plural(inside.length, 'note') + '.', {ok:'Delete notes too', danger:true, extra:'Keep notes', cancel:'Cancel'});
+      if (r2.r === 'cancel') return;
+      delNotes = r2.r === 'ok';
+    }
+    inside.forEach(n => { const ref = doc(db, 'users', user.uid, 'notes', n.id); delNotes ? b.update(ref, {deleted:Date.now()}) : b.update(ref, {folderId:''}); });
+    fl.forEach(f => b.update(doc(db, 'users', user.uid, 'folders', f.id), {deleted:Date.now()}));
+  }
+  try { await b.commit(); } catch (e) { await notify(T('saveFail') + e.message); return; }
+  selOn = false; sel.clear(); render();
 }
 
 /* ---------- Yedek ---------- */
@@ -492,9 +591,9 @@ async function importFiles(files) {
   }
   for (let i = 0; i < ops.length; i += 400) {
     const b = writeBatch(db); ops.slice(i, i + 400).forEach(([r, d, m]) => m ? b.set(r, d, {merge:true}) : b.set(r, d));
-    try { await b.commit(); } catch (e) { alert(T('importFail') + e.message); return; }
+    try { await b.commit(); } catch (e) { notify(T('importFail') + e.message); return; }
   }
-  alert(T('importDone').replace('{n}', nNotes).replace('{f}', nFolders) + (bad.length ? '\n' + T('importBad') + bad.join(', ') : ''));
+  notify(T('importDone').replace('{n}', nNotes).replace('{f}', nFolders) + (bad.length ? '\n' + T('importBad') + bad.join(', ') : ''));
 }
 </script>
 </body>
