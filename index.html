@@ -193,7 +193,7 @@ function renderList() {
     h = rows.length ? rows.map(f => `<button class="card f" data-a="openf" data-id="${f.id}"><span class="em">${esc(f.emoji || '📁')}</span><div class="t">${esc(f.name)}</div><span class="badge">${f.c}</span></button>`).join('')
       : `<div class="empty">${q ? 'Eşleşen klasör veya not yok.' : 'Henüz klasör yok. + ile oluştur.'}</div>`;
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)}</p>
+    h = `<div class="menu"><p>${esc(user.email)} (v2)</p>
       <button data-a="export">⬇️ Notları JSON olarak indir</button>
       <button data-a="logout">🚪 Çıkış yap</button></div>`;
   }
