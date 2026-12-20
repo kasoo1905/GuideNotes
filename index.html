@@ -31,7 +31,7 @@ nav{display:flex;border-top:1px solid var(--line);background:var(--bg);padding-b
 nav button{flex:1;padding:12px 0;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button span{font-size:22px}
 nav button.on{color:var(--ac)}
-.fab{position:fixed;right:max(18px,calc(50% - 342px));bottom:calc(76px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:18px;background:var(--ac);color:#102;font-size:32px;box-shadow:0 4px 12px #0008}
+.fab{position:absolute;right:14px;bottom:14px;width:60px;height:60px;border-radius:18px;background:var(--ac);color:#102;font-size:32px;box-shadow:0 4px 12px #0008}
 .sheet{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:5}
 .sheet div{width:100%;max-width:720px;background:var(--bar);padding:12px 12px calc(16px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;display:flex;flex-direction:column;gap:6px}
 .sheet button{padding:14px;text-align:left;font-size:18px;border-radius:10px;background:var(--bg)}
@@ -103,6 +103,22 @@ h1.ft{margin:8px 2px 2px;font-size:22px;font-weight:600}
 .tw{flex:1;min-width:0}
 .tw .t{flex:none}
 .sub{color:var(--mute);font-size:13px;font-weight:400;margin-top:2px}
+.lwrap{flex:1;position:relative;min-height:0;display:flex;flex-direction:column}
+#list{min-height:0}
+.ctl{padding:6px 12px 8px;border-top:1px solid var(--line);background:var(--bg)}
+.ctl.last{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.ctl .fbar{margin-top:0}
+.acts{display:flex;gap:8px;margin-top:8px}
+.acts .hb{flex:1;min-width:0;padding:10px 6px}
+:root{--k:1}
+.view,.ed textarea,.row .iti{font-size:calc(17px * var(--k))}
+.ed .ti{font-size:calc(22px * var(--k))}
+.card .t{font-size:calc(18px * var(--k))}
+.fsz{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;background:var(--bar);border-radius:10px}
+.fsz span{flex:1}
+.fsz button{min-width:56px;text-align:center;padding:8px 16px}
+.fsz button.on{background:var(--ac);color:#102}
+.ed select{width:100%}
 </style>
 </head>
 <body>
@@ -145,6 +161,9 @@ let user = null, notes = [], folders = [], trashNotes = [], trashFolders = [], u
 let view = {n:'notes'}, q = '', ed = null, prev = null, saveT = null;
 let fm = [], fi = -1, fq = '', lcur = -1, fmode = '', selOn = false;
 const sel = new Set();
+let fsz = 'm'; try { fsz = localStorage.getItem('fsz') || 'm'; } catch (_) {}
+const KS = {s:.88, m:1, l:1.22};
+document.documentElement.style.setProperty('--k', KS[fsz] || 1);
 
 /* ---------- Giriş ---------- */
 onAuthStateChanged(auth, u => {
@@ -221,26 +240,22 @@ function render() {
   if (view.n === 'editor') { editorView(); return; }
   const v = view.n, fo = folders.find(f => f.id === view.f);
   const hb = (a, cls, label, on) => `<button class="hb ${cls} ${on ? 'on' : ''}" data-a="${a}">${label}</button>`;
-  let head;
-  if (v === 'folders') {
-    head = `<div class="top"><h1>${T('folders')}</h1>${hb('fm_rename', 'edit', fmode === 'rename' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'rename')}${hb('selstart', 'del', selOn ? '✕ Cancel' : '🗑️ ' + T('delete'), selOn)}</div>`;
-  } else if (v === 'folder') {
-    const title = view.f === 'none' ? T('noFolder') : (fo ? esc((fo.emoji || '📁') + ' ' + fo.name) : T('folder'));
-    const real = view.f !== 'none' && fo;
-    head = `<div class="top"><button class="hb back" data-a="back">← ${T('back')}</button><span class="sp"></span>${real ? hb('editf', 'edit', '✏️ ' + T('edit')) + hb('selstart', 'del', selOn ? '✕ Cancel' : '🗑️ ' + T('delete'), selOn) : ''}</div><h1 class="ft">${title}</h1>`;
-  } else if (v === 'trash') {
-    head = `<div class="top"><button class="hb back" data-a="mback">← ${T('back')}</button><span class="sp"></span><button class="hb del" data-a="tempty">🗑️ Empty</button></div><h1 class="ft">Deleted items</h1>`;
-  } else {
-    head = v === 'notes'
-      ? `<div class="top"><h1>${T('notes')}</h1>${hb('nm_edit', 'edit', fmode === 'edit' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'edit')}${hb('selstart', 'del', selOn ? '✕ Cancel' : '🗑️ ' + T('delete'), selOn)}</div>`
-      : `<div class="top"><h1>${T('menu')}</h1></div>`;
-  }
-  const search = (v === 'menu' || v === 'trash') ? '' : searchBar(v === 'folders' ? T('searchFolders') : T('search'));
-  const showFab = v !== 'menu' && v !== 'trash' && !selOn;
-  app.innerHTML = `<header>${head}${search}${(v === 'menu' || v === 'trash') ? '' : sortBar()}</header>
-    <div id="list"></div>
+  const delB = hb('selstart', 'del', selOn ? '✕ Cancel' : '🗑️ ' + T('delete'), selOn);
+  let title = '', acts = '';
+  if (v === 'folders') { title = T('folders'); acts = hb('fm_rename', 'edit', fmode === 'rename' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'rename') + delB; }
+  else if (v === 'notes') { title = T('notes'); acts = hb('nm_edit', 'edit', fmode === 'edit' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'edit') + delB; }
+  else if (v === 'folder') {
+    title = view.f === 'none' ? T('noFolder') : (fo ? esc((fo.emoji || '📁') + ' ' + fo.name) : T('folder'));
+    acts = hb('back', 'back', '← ' + T('back')) + (view.f !== 'none' && fo ? hb('editf', 'edit', '✏️ ' + T('edit')) : '') + delB;
+  } else if (v === 'trash') { title = 'Deleted items'; acts = hb('mback', 'back', '← ' + T('back')) + hb('tempty', 'del', '🗑️ Empty'); }
+  else title = T('menu');
+  const lists = v !== 'menu' && v !== 'trash';
+  const search = lists ? searchBar(v === 'folders' ? T('searchFolders') : T('search')) : '';
+  const showFab = lists && !selOn;
+  app.innerHTML = `<header><h1 class="ft">${title}</h1>${lists ? sortBar() : ''}</header>
+    <div class="lwrap"><div id="list"></div>${showFab ? '<button class="fab" data-a="fab">+</button>' : ''}</div>
+    <div class="ctl">${search}${acts ? `<div class="acts">${acts}</div>` : ''}</div>
     <div id="selbar" class="selbar"></div>
-    ${showFab ? '<button class="fab" data-a="fab">+</button>' : ''}
     <nav>
       <button data-a="tab" data-id="notes" class="${v === 'notes' ? 'on' : ''}"><span>📝</span>${T('notes')}</button>
       <button data-a="tab" data-id="folders" class="${v === 'folders' || v === 'folder' ? 'on' : ''}"><span>📁</span>${T('folders')}</button>
@@ -282,8 +297,8 @@ function renderList() {
       ? '<div class="hint rename">Tap to select. Restore puts items back. Delete forever cannot be undone.</div>' + items.map(i => `<button class="card${sel.has(i.k) ? ' sel' : ''}" data-a="seltoggle" data-id="${i.k}"><span class="chk">${sel.has(i.k) ? '☑' : '☐'}</span><div class="tw"><div class="t">${esc(i.title)}</div><div class="sub">${i.kind} · deleted ${fdate(i.d)}</div></div></button>`).join('')
       : '<div class="empty">Nothing here. Deleted items show up here.</div>';
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)} (v13)</p>
-      <button data-a="export">⬇️ ${T('backup')}</button>
+    h = `<div class="menu"><p>${esc(user.email)} (v14)</p>
+      <div class="fsz"><span>Text size</span>${['s', 'm', 'l'].map(k => `<button data-a="fs" data-id="${k}" class="${fsz === k ? 'on' : ''}" style="font-size:${{s:14, m:18, l:23}[k]}px">A</button>`).join('')}</div><button data-a="export">⬇️ ${T('backup')}</button>
       <button data-a="import">⬆️ ${T('restore')}</button>
       <button data-a="trashopen">🗑️ Deleted items (${trashNotes.length + trashFolders.length})</button><button data-a="logout">🚪 ${T('signOut')}</button></div>`;
   }
@@ -328,15 +343,15 @@ function scrollCur() { scrollToEl(document.querySelector('mark.cur')); }
 function editorView() {
   fq = ''; fm = []; fi = -1;
   const ro = ed.editing ? '' : ' readonly';
-  app.innerHTML = `<header><div class="top"><button class="hb back" data-a="close">← ${T('back')}</button><h1 class="sm">${ed.type === 'list' ? T('checklist') : T('note')}</h1>
-    <button class="hb edit ${ed.editing ? 'on' : ''}" data-a="toggleedit">${ed.editing ? '✓ ' + T('done') : '✏️ ' + T('edit')}</button><button class="hb del" data-a="deln">🗑️ Delete</button></div>
-    <div class="fbar"><input class="sb" id="fq" type="search" placeholder="${T('findInNote')}"><span id="fc"></span>
-    <button class="ib" data-a="prevm">▲</button><button class="ib" data-a="nextm">▼</button></div></header>
-    <div class="ed">
+  const opts = '<option value="">' + T('noFolder') + '</option>' + folders.map(f => `<option value="${f.id}" ${f.id === ed.folderId ? 'selected' : ''}>${esc((f.emoji || '📁') + ' ' + f.name)}</option>`).join('');
+  app.innerHTML = `<div class="ed">
       <input class="ti" id="t" placeholder="${T('title')}" value="${esc(ed.title)}"${ro}>
+      ${ed.editing ? `<select id="fs">${opts}</select>` : ''}
       ${ed.type === 'list' ? `<div id="items">${itemsHTML()}</div>${ed.editing ? `<button class="addi" data-a="addi">+ ${T('addItem')}</button>` : ''}`
         : ed.editing ? `<textarea id="tx" placeholder="${T('writeNote')}">${esc(ed.text)}</textarea>` : `<div id="view" class="view">${viewHTML()}</div>`}
-    </div>`;
+    </div>
+    <div class="ctl last"><div class="fbar"><input class="sb" id="fq" type="search" placeholder="${T('findInNote')}"><span id="fc"></span><button class="ib" data-a="prevm">▲</button><button class="ib" data-a="nextm">▼</button></div>
+      <div class="acts"><button class="hb back" data-a="close">← ${T('back')}</button><button class="hb edit ${ed.editing ? 'on' : ''}" data-a="toggleedit">${ed.editing ? '✓ ' + T('done') : '✏️ ' + T('edit')}</button><button class="hb del" data-a="deln">🗑️ ${T('delete')}</button></div></div>`;
   if (ed.isNew && ed.editing) { const f = ed.type === 'list' ? $('.iti') : $('#tx'); if (f) f.focus(); }
 }
 function scheduleSave() { if (ed) ed.dirty = true; clearTimeout(saveT); saveT = setTimeout(saveNote, 500); }
@@ -394,6 +409,7 @@ document.addEventListener('click', async e => {
   if (a === 'selcancel') { selOn = false; sel.clear(); return render(); }
   if (a === 'seltoggle') { sel.has(id) ? sel.delete(id) : sel.add(id); el.classList.toggle('sel', sel.has(id)); const k = el.querySelector('.chk'); if (k) k.textContent = sel.has(id) ? '☑' : '☐'; return renderSelBar(); }
   if (a === 'seldo') return deleteSelected();
+  if (a === 'fs') { fsz = id; try { localStorage.setItem('fsz', fsz); } catch (_) {} document.documentElement.style.setProperty('--k', KS[fsz] || 1); return render(); }
   if (a === 'nm_edit') { fmode = fmode === 'edit' ? '' : 'edit'; selOn = false; sel.clear(); return render(); }
   if (a === 'openedit') return openNote(id, undefined, true);
   if (a === 'trashopen') { view = {n:'trash'}; q = ''; selOn = true; sel.clear(); return render(); }
