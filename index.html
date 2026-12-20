@@ -8,10 +8,10 @@
 <style>
 :root{--bg:#202020;--bar:#2b2b2b;--card:#000;--tx:#e6e6e6;--mute:#8a8a8a;--ac:#7fcdc4;--line:#3a3a3a;--hit:#4a4320}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer}
-#app{max-width:720px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#app{max-width:720px;margin:0 auto;height:100%;height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 header{padding:10px 12px 6px;background:var(--bg)}
 .top{display:flex;align-items:center;gap:8px;min-height:40px}
 .top h1{flex:1;margin:0;font-size:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -69,6 +69,7 @@ nav button.on{color:var(--ac)}
 .view{flex:1;min-height:55vh;font-size:17px;line-height:1.5;white-space:pre-wrap;word-break:break-word;padding:4px 2px}
 mark{background:#6b5d1a;color:inherit;border-radius:3px}
 mark.cur{background:#f0b400;color:#000}
+.auth{overflow:auto;max-height:100%}
 </style>
 </head>
 <body>
@@ -200,7 +201,7 @@ function renderList() {
     h = rows.length ? rows.map(f => `<button class="card f" data-a="openf" data-id="${f.id}"><span class="em">${esc(f.emoji || '📁')}</span><div class="t">${esc(f.name)}</div><span class="badge">${f.c}</span></button>`).join('')
       : `<div class="empty">${q ? T('noMatchFolder') : T('noFolders')}</div>`;
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)} (v6)</p>
+    h = `<div class="menu"><p>${esc(user.email)} (v7)</p>
       <button data-a="export">⬇️ ${T('backup')}</button>
       <button data-a="import">⬆️ ${T('restore')}</button>
       <button data-a="logout">🚪 ${T('signOut')}</button></div>`;
@@ -231,7 +232,12 @@ function viewHTML() {
   fm.forEach((pos, k) => { out += esc(txt.slice(last, pos)) + `<mark class="${k === fi ? 'cur' : ''}">` + esc(txt.slice(pos, pos + len)) + '</mark>'; last = pos + len; });
   return out + esc(txt.slice(last));
 }
-function scrollCur() { const m = document.querySelector('mark.cur'); if (m) m.scrollIntoView({block:'center'}); }
+function scrollToEl(el) {
+  const c = document.querySelector('.ed'); if (!c || !el) return;
+  c.scrollTop += el.getBoundingClientRect().top - c.getBoundingClientRect().top - c.clientHeight / 3;
+  window.scrollTo(0, 0);
+}
+function scrollCur() { scrollToEl(document.querySelector('mark.cur')); }
 function editorView() {
   fq = ''; fm = []; fi = -1;
   const ro = ed.editing ? '' : ' readonly';
@@ -269,7 +275,7 @@ function step(d) {
   if (!fm.length) return;
   if (fi < 0) fi = d > 0 ? -1 : 0;
   fi = (fi + d + fm.length) % fm.length; $('#fc').textContent = (fi + 1) + '/' + fm.length;
-  if (ed.type === 'list') { document.querySelectorAll('.row')[fm[fi]].scrollIntoView({block:'center'}); return; }
+  if (ed.type === 'list') { scrollToEl(document.querySelectorAll('.row')[fm[fi]]); return; }
   if (!ed.editing) { $('#view').innerHTML = viewHTML(); scrollCur(); return; }
   const ta = $('#tx'); ta.blur(); ta.focus(); ta.setSelectionRange(fm[fi], fm[fi] + fq.length);
 }
@@ -305,7 +311,7 @@ document.addEventListener('click', async e => {
   }
   if (a === 'toggleedit') {
     if (ed.editing) { await saveNote(); ed.editing = false; editorView(); }
-    else { ed.editing = true; editorView(); const f = ed.type === 'list' ? document.querySelector('.iti') : $('#tx'); if (f) { f.focus(); if (f.setSelectionRange) { const n = f.value.length; f.setSelectionRange(n, n); } } }
+    else { ed.editing = true; editorView(); const f = ed.type === 'list' ? document.querySelector('.iti') : $('#tx'); if (f) { f.focus({preventScroll:true}); if (f.setSelectionRange) f.setSelectionRange(0, 0); const c = document.querySelector('.ed'); if (c) c.scrollTop = 0; window.scrollTo(0, 0); } }
     return;
   }
   if (a === 'addi') { ed.items.push({t:'', d:false}); $('#items').innerHTML = itemsHTML(); const r = document.querySelectorAll('.iti'); r[r.length - 1].focus(); return scheduleSave(); }
