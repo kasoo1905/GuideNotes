@@ -70,6 +70,12 @@ nav button.on{color:var(--ac)}
 mark{background:#6b5d1a;color:inherit;border-radius:3px}
 mark.cur{background:#f0b400;color:#000}
 .auth{overflow:auto;max-height:100%}
+.hb{padding:8px 10px;min-width:78px;text-align:center;border:1px solid var(--c);color:var(--c);border-radius:10px;font-size:15px;font-weight:600;white-space:nowrap;background:none}
+.hb.back{--c:var(--ac)}
+.hb.edit{--c:#7aa7ff}
+.hb.del{--c:#f08a7a}
+.hb.edit.on{background:#7aa7ff;color:#102}
+.top h1.sm{font-size:18px}
 </style>
 </head>
 <body>
@@ -159,7 +165,7 @@ function render() {
   const v = view.n, fo = folders.find(f => f.id === view.f);
   let title = v === 'notes' ? T('notes') : v === 'folders' ? T('folders') : v === 'menu' ? T('menu')
     : view.f === 'none' ? T('noFolder') : (fo ? esc((fo.emoji || '📁') + ' ' + fo.name) : T('folder'));
-  const back = v === 'folder' ? `<button class="backbtn" data-a="back">← ${T('back')}</button>` : '';
+  const back = v === 'folder' ? `<button class="hb back" data-a="back">← ${T('back')}</button>` : '';
   const acts = (v === 'folder' && fo) ? '<button class="ib" data-a="editf">✏️</button><button class="ib" data-a="delf">🗑️</button>' : '';
   const search = v === 'menu' ? '' :
     `<input class="sb" id="q" type="search" placeholder="${v === 'folders' ? T('searchFolders') : T('search')}" value="${esc(q)}">`;
@@ -201,7 +207,7 @@ function renderList() {
     h = rows.length ? rows.map(f => `<button class="card f" data-a="openf" data-id="${f.id}"><span class="em">${esc(f.emoji || '📁')}</span><div class="t">${esc(f.name)}</div><span class="badge">${f.c}</span></button>`).join('')
       : `<div class="empty">${q ? T('noMatchFolder') : T('noFolders')}</div>`;
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)} (v7)</p>
+    h = `<div class="menu"><p>${esc(user.email)} (v8)</p>
       <button data-a="export">⬇️ ${T('backup')}</button>
       <button data-a="import">⬆️ ${T('restore')}</button>
       <button data-a="logout">🚪 ${T('signOut')}</button></div>`;
@@ -241,8 +247,8 @@ function scrollCur() { scrollToEl(document.querySelector('mark.cur')); }
 function editorView() {
   fq = ''; fm = []; fi = -1;
   const ro = ed.editing ? '' : ' readonly';
-  app.innerHTML = `<header><div class="top"><button class="backbtn" data-a="close">← ${T('back')}</button><h1>${ed.type === 'list' ? T('checklist') : T('note')}</h1>
-    <button class="ebtn ${ed.editing ? 'on' : ''}" data-a="toggleedit">${ed.editing ? '✓ ' + T('done') : '✏️ ' + T('edit')}</button><button class="ib" data-a="deln">🗑️</button></div>
+  app.innerHTML = `<header><div class="top"><button class="hb back" data-a="close">← ${T('back')}</button><h1 class="sm">${ed.type === 'list' ? T('checklist') : T('note')}</h1>
+    <button class="hb edit ${ed.editing ? 'on' : ''}" data-a="toggleedit">${ed.editing ? '✓ ' + T('done') : '✏️ ' + T('edit')}</button><button class="hb del" data-a="deln">🗑️ Delete</button></div>
     <div class="fbar"><input class="sb" id="fq" type="search" placeholder="${T('findInNote')}"><span id="fc"></span>
     <button class="ib" data-a="prevm">▲</button><button class="ib" data-a="nextm">▼</button></div></header>
     <div class="ed">
