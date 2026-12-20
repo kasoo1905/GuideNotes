@@ -231,7 +231,9 @@ function render() {
   } else if (v === 'trash') {
     head = `<div class="top"><button class="hb back" data-a="mback">← ${T('back')}</button><span class="sp"></span><button class="hb del" data-a="tempty">🗑️ Empty</button></div><h1 class="ft">Deleted items</h1>`;
   } else {
-    head = `<div class="top"><h1>${v === 'notes' ? T('notes') : T('menu')}</h1></div>`;
+    head = v === 'notes'
+      ? `<div class="top"><h1>${T('notes')}</h1>${hb('nm_edit', 'edit', fmode === 'edit' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'edit')}${hb('selstart', 'del', selOn ? '✕ Cancel' : '🗑️ ' + T('delete'), selOn)}</div>`
+      : `<div class="top"><h1>${T('menu')}</h1></div>`;
   }
   const search = (v === 'menu' || v === 'trash') ? '' : searchBar(v === 'folders' ? T('searchFolders') : T('search'));
   const showFab = v !== 'menu' && v !== 'trash' && !selOn;
@@ -249,8 +251,8 @@ function render() {
 function refresh() { if (view.n !== 'editor' && user) renderList(); }
 
 function noteCard(n) {
-  const sm = selOn && view.n === 'folder', on = sm && sel.has(n.id);
-  return `<button class="card${on ? ' sel' : ''}" data-a="${sm ? 'seltoggle' : 'openn'}" data-id="${n.id}">${sm ? `<span class="chk">${on ? '☑' : '☐'}</span>` : ''}<div class="t">${hl(ntitle(n))}</div><div class="d">${fdate(n.updated)}</div></button>`;
+  const sm = selOn && (view.n === 'folder' || view.n === 'notes'), on = sm && sel.has(n.id), em = !sm && fmode === 'edit' && view.n === 'notes';
+  return `<button class="card${on ? ' sel' : ''}${em ? ' rename' : ''}" data-a="${sm ? 'seltoggle' : em ? 'openedit' : 'openn'}" data-id="${n.id}">${sm ? `<span class="chk">${on ? '☑' : '☐'}</span>` : ''}<div class="t">${hl(ntitle(n))}</div><div class="d">${fdate(n.updated)}</div></button>`;
 }
 function renderList() {
   const el = $('#list'); if (!el) return;
@@ -280,29 +282,31 @@ function renderList() {
       ? '<div class="hint rename">Tap to select. Restore puts items back. Delete forever cannot be undone.</div>' + items.map(i => `<button class="card${sel.has(i.k) ? ' sel' : ''}" data-a="seltoggle" data-id="${i.k}"><span class="chk">${sel.has(i.k) ? '☑' : '☐'}</span><div class="tw"><div class="t">${esc(i.title)}</div><div class="sub">${i.kind} · deleted ${fdate(i.d)}</div></div></button>`).join('')
       : '<div class="empty">Nothing here. Deleted items show up here.</div>';
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)} (v12)</p>
+    h = `<div class="menu"><p>${esc(user.email)} (v13)</p>
       <button data-a="export">⬇️ ${T('backup')}</button>
       <button data-a="import">⬆️ ${T('restore')}</button>
       <button data-a="trashopen">🗑️ Deleted items (${trashNotes.length + trashFolders.length})</button><button data-a="logout">🚪 ${T('signOut')}</button></div>`;
   }
   if (v === 'folders' && fmode) h = `<div class="hint rename">Tap a folder to rename it</div>` + h;
   if (selOn) h = `<div class="hint delete">Tap to select what to delete. Then press Delete below.</div>` + h;
+  if (v === 'notes' && fmode === 'edit') h = '<div class="hint rename">Tap a note to edit it</div>' + h;
   el.innerHTML = h;
   lcur = q ? 0 : -1; markCur(null, true);
   renderSelBar();
 }
 
 /* ---------- Not düzenleyici ---------- */
-function openNote(id, type) {
+function openNote(id, type, startEdit) {
   prev = {...view};
   if (id) {
     const n = notes.find(x => x.id === id); if (!n) return;
-    ed = {id, created:n.created || n.updated || Date.now(), title:n.title || '', type:n.type || 'text', text:n.text || '', items:(n.items || []).map(i => ({...i})), folderId:n.folderId || '', isNew:false, editing:false, dirty:false};
+    ed = {id, created:n.created || n.updated || Date.now(), title:n.title || '', type:n.type || 'text', text:n.text || '', items:(n.items || []).map(i => ({...i})), folderId:n.folderId || '', isNew:false, editing:!!startEdit, dirty:false};
   } else {
     ed = {id: doc(col('notes')).id, created:Date.now(), title:'', type, text:'', items: type === 'list' ? [{t:'', d:false}] : [], folderId: (prev.n === 'folder' && prev.f !== 'none') ? prev.f : '', isNew:true, editing:true, dirty:false};
   }
   view = {n:'editor'}; fm = []; fi = -1; render();
   if (id && q) { $('#fq').value = q; doFind(); }
+  if (startEdit) { const f = ed.type === 'list' ? document.querySelector('.iti') : $('#tx'); if (f) { f.focus({preventScroll:true}); if (f.setSelectionRange) f.setSelectionRange(0, 0); } }
 }
 function itemsHTML() {
   const ro = ed.editing ? '' : ' readonly';
@@ -390,6 +394,8 @@ document.addEventListener('click', async e => {
   if (a === 'selcancel') { selOn = false; sel.clear(); return render(); }
   if (a === 'seltoggle') { sel.has(id) ? sel.delete(id) : sel.add(id); el.classList.toggle('sel', sel.has(id)); const k = el.querySelector('.chk'); if (k) k.textContent = sel.has(id) ? '☑' : '☐'; return renderSelBar(); }
   if (a === 'seldo') return deleteSelected();
+  if (a === 'nm_edit') { fmode = fmode === 'edit' ? '' : 'edit'; selOn = false; sel.clear(); return render(); }
+  if (a === 'openedit') return openNote(id, undefined, true);
   if (a === 'trashopen') { view = {n:'trash'}; q = ''; selOn = true; sel.clear(); return render(); }
   if (a === 'mback') { view = {n:'menu'}; selOn = false; sel.clear(); return render(); }
   if (a === 'trestore') return trashAction('restore');
@@ -521,7 +527,7 @@ async function trashAction(kind) {
 async function deleteSelected() {
   const ids = selVisible(); if (!ids.length) return;
   const b = writeBatch(db), plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
-  if (view.n === 'folder') {
+  if (view.n === 'folder' || view.n === 'notes') {
     const list = notes.filter(n => ids.includes(n.id)), titles = list.slice(0, 6).map(n => '• ' + ntitle(n)).join('\n') + (list.length > 6 ? '\n…' : '');
     if ((await ask('Delete ' + plural(list.length, 'note') + '?\n\n' + titles + '\n\nYou can restore them from Menu → Deleted items.', {ok:'Delete', danger:true})).r !== 'ok') return;
     list.forEach(n => b.update(doc(db, 'users', user.uid, 'notes', n.id), {deleted:Date.now()}));
