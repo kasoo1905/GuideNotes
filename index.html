@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202020">
-<title>Notlarım</title>
+<title>Notes</title>
 <style>
 :root{--bg:#202020;--bar:#2b2b2b;--card:#000;--tx:#e6e6e6;--mute:#8a8a8a;--ac:#7fcdc4;--line:#3a3a3a;--hit:#4a4320}
 *{box-sizing:border-box}
@@ -60,6 +60,12 @@ nav button.on{color:var(--ac)}
 .menu{padding:12px;display:flex;flex-direction:column;gap:10px}
 .menu p{color:var(--mute);margin:0 0 4px;word-break:break-all}
 .menu button{padding:14px;text-align:left;background:var(--bar);border-radius:10px}
+.backbtn{padding:8px 14px;border:1px solid var(--ac);color:var(--ac);border-radius:10px;font-weight:600;white-space:nowrap}
+.ebtn{padding:8px 12px;border-radius:10px;background:var(--bar);border:1px solid var(--line);white-space:nowrap}
+.ebtn.on{background:var(--ac);color:#102;border-color:var(--ac);font-weight:700}
+.menu .lang{display:flex;gap:8px;align-items:center;padding:14px;background:var(--bar);border-radius:10px}
+.menu select,.auth select{padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.ed [readonly]{caret-color:transparent}
 </style>
 </head>
 <body>
@@ -88,17 +94,19 @@ const db = initializeFirestore(fb, {localCache: persistentLocalCache()});
 const app = document.getElementById('app');
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const errs = {
-  'auth/invalid-credential':'E-posta veya şifre hatalı.',
-  'auth/invalid-login-credentials':'E-posta veya şifre hatalı.',
-  'auth/email-already-in-use':'Bu e-posta zaten kayıtlı.',
-  'auth/weak-password':'Şifre en az 6 karakter olmalı.',
-  'auth/invalid-email':'E-posta adresi geçersiz.',
-  'auth/missing-password':'Şifreyi gir.',
-  'auth/missing-email':'E-postayı gir.',
-  'auth/too-many-requests':'Çok fazla deneme. Biraz bekle.',
-  'auth/network-request-failed':'İnternet bağlantısı yok.'
+const L = {
+  en:{_name:'English',app:'Notes',email:'Email',password:'Password',signIn:'Sign in',signUp:'Create account',forgot:'Forgot password',resetSent:'Reset link sent to your email.',errCred:'Wrong email or password.',errExists:'This email is already registered.',errWeak:'Password must be at least 6 characters.',errEmail:'Invalid email address.',errNoPw:'Enter your password.',errNoEmail:'Enter your email.',errMany:'Too many attempts. Wait a moment.',errNet:'No internet connection.',errGeneric:'Something went wrong: ',untitled:'(empty note)',notes:'Notes',folders:'Folders',menu:'Menu',noFolder:'No folder',folder:'Folder',searchFolders:'Search folders or notes',search:'Search',noMatchNote:'No matching notes.',noNotes:'No notes yet. Tap + to add one.',folderEmpty:'This folder is empty.',noMatchFolder:'No matching folders or notes.',noFolders:'No folders yet. Tap + to create one.',backup:'Backup (download .json)',restore:'Restore (.json / .txt)',signOut:'Sign out',language:'Language',newNote:'New note',newList:'New checklist',cancel:'Cancel',checklist:'Checklist',note:'Note',findInNote:'Search in this note',title:'Title',writeNote:'Write a note...',item:'Item',addItem:'Add item',results:'results',edit:'Edit',done:'Done',back:'Back',confirmDelNote:'Delete this note?',folderName:'Folder name:',folderEmoji:'Emoji (optional):',confirmDelFolder:'Delete folder "{n}"?',folderHasNotes:'This folder has {n} notes.\nOK = delete the notes too\nCancel = move the notes to "No folder"',importDone:'{n} notes and {f} folders imported.',importBad:'Unreadable files (unsupported format): ',importFail:'Import failed: ',saveFail:'Could not save: '},
+  tr:{_name:'Türkçe',app:'Notlarım',email:'E-posta',password:'Şifre',signIn:'Giriş yap',signUp:'Kayıt ol',forgot:'Şifremi unuttum',resetSent:'Sıfırlama bağlantısı e-postana gönderildi.',errCred:'E-posta veya şifre hatalı.',errExists:'Bu e-posta zaten kayıtlı.',errWeak:'Şifre en az 6 karakter olmalı.',errEmail:'E-posta adresi geçersiz.',errNoPw:'Şifreyi gir.',errNoEmail:'E-postayı gir.',errMany:'Çok fazla deneme. Biraz bekle.',errNet:'İnternet bağlantısı yok.',errGeneric:'Bir hata oluştu: ',untitled:'(boş not)',notes:'Notlar',folders:'Klasörler',menu:'Menü',noFolder:'Klasörsüz',folder:'Klasör',searchFolders:'Klasör veya not ara',search:'Ara',noMatchNote:'Eşleşen not yok.',noNotes:'Henüz not yok. Eklemek için + bas.',folderEmpty:'Bu klasör boş.',noMatchFolder:'Eşleşen klasör veya not yok.',noFolders:'Henüz klasör yok. Oluşturmak için + bas.',backup:'Yedekle (.json indir)',restore:'Geri yükle (.json / .txt)',signOut:'Çıkış yap',language:'Dil',newNote:'Yeni not',newList:'Yeni liste',cancel:'Vazgeç',checklist:'Liste',note:'Not',findInNote:'Bu notta ara',title:'Başlık',writeNote:'Not yaz...',item:'Madde',addItem:'Madde ekle',results:'sonuç',edit:'Düzenle',done:'Bitti',back:'Geri',confirmDelNote:'Bu not silinsin mi?',folderName:'Klasör adı:',folderEmoji:'Emoji (isteğe bağlı):',confirmDelFolder:'"{n}" klasörü silinsin mi?',folderHasNotes:'Bu klasörde {n} not var.\nTamam = notlar da silinsin\nİptal = notlar Klasörsüz\'e taşınsın',importDone:'{n} not, {f} klasör içe aktarıldı.',importBad:'Okunamayan dosyalar (biçim desteklenmiyor): ',importFail:'İçe aktarma başarısız: ',saveFail:'Kaydedilemedi: '},
+  de:{_name:'Deutsch',app:'Notizen',email:'E-Mail',password:'Passwort',signIn:'Anmelden',signUp:'Konto erstellen',forgot:'Passwort vergessen',resetSent:'Link zum Zurücksetzen wurde gesendet.',errCred:'E-Mail oder Passwort falsch.',errExists:'Diese E-Mail ist bereits registriert.',errWeak:'Das Passwort braucht mindestens 6 Zeichen.',errEmail:'Ungültige E-Mail-Adresse.',errNoPw:'Passwort eingeben.',errNoEmail:'E-Mail eingeben.',errMany:'Zu viele Versuche. Bitte warten.',errNet:'Keine Internetverbindung.',errGeneric:'Fehler: ',untitled:'(leere Notiz)',notes:'Notizen',folders:'Ordner',menu:'Menü',noFolder:'Ohne Ordner',folder:'Ordner',searchFolders:'Ordner oder Notizen suchen',search:'Suchen',noMatchNote:'Keine passenden Notizen.',noNotes:'Noch keine Notizen. Tippe auf +.',folderEmpty:'Dieser Ordner ist leer.',noMatchFolder:'Keine passenden Ordner oder Notizen.',noFolders:'Noch keine Ordner. Tippe auf +.',backup:'Sichern (.json laden)',restore:'Wiederherstellen (.json / .txt)',signOut:'Abmelden',language:'Sprache',newNote:'Neue Notiz',newList:'Neue Checkliste',cancel:'Abbrechen',checklist:'Checkliste',note:'Notiz',findInNote:'In dieser Notiz suchen',title:'Titel',writeNote:'Notiz schreiben...',item:'Eintrag',addItem:'Eintrag hinzufügen',results:'Treffer',edit:'Bearbeiten',done:'Fertig',back:'Zurück',confirmDelNote:'Diese Notiz löschen?',folderName:'Ordnername:',folderEmoji:'Emoji (optional):',confirmDelFolder:'Ordner "{n}" löschen?',folderHasNotes:'Dieser Ordner enthält {n} Notizen.\nOK = Notizen auch löschen\nAbbrechen = Notizen nach "Ohne Ordner" verschieben',importDone:'{n} Notizen und {f} Ordner importiert.',importBad:'Nicht lesbare Dateien (Format nicht unterstützt): ',importFail:'Import fehlgeschlagen: ',saveFail:'Speichern fehlgeschlagen: '},
+  fr:{_name:'Français',app:'Notes',email:'E-mail',password:'Mot de passe',signIn:'Se connecter',signUp:'Créer un compte',forgot:'Mot de passe oublié',resetSent:'Lien de réinitialisation envoyé.',errCred:'E-mail ou mot de passe incorrect.',errExists:'Cet e-mail est déjà utilisé.',errWeak:'Le mot de passe doit faire au moins 6 caractères.',errEmail:'Adresse e-mail invalide.',errNoPw:'Saisissez le mot de passe.',errNoEmail:'Saisissez l\'e-mail.',errMany:'Trop de tentatives. Patientez.',errNet:'Pas de connexion internet.',errGeneric:'Une erreur est survenue : ',untitled:'(note vide)',notes:'Notes',folders:'Dossiers',menu:'Menu',noFolder:'Sans dossier',folder:'Dossier',searchFolders:'Rechercher dossiers ou notes',search:'Rechercher',noMatchNote:'Aucune note correspondante.',noNotes:'Aucune note. Appuyez sur +.',folderEmpty:'Ce dossier est vide.',noMatchFolder:'Aucun dossier ou note correspondant.',noFolders:'Aucun dossier. Appuyez sur +.',backup:'Sauvegarder (télécharger .json)',restore:'Restaurer (.json / .txt)',signOut:'Se déconnecter',language:'Langue',newNote:'Nouvelle note',newList:'Nouvelle liste',cancel:'Annuler',checklist:'Liste',note:'Note',findInNote:'Rechercher dans cette note',title:'Titre',writeNote:'Écrire une note...',item:'Élément',addItem:'Ajouter un élément',results:'résultats',edit:'Modifier',done:'Terminé',back:'Retour',confirmDelNote:'Supprimer cette note ?',folderName:'Nom du dossier :',folderEmoji:'Emoji (facultatif) :',confirmDelFolder:'Supprimer le dossier « {n} » ?',folderHasNotes:'Ce dossier contient {n} notes.\nOK = supprimer aussi les notes\nAnnuler = déplacer les notes vers « Sans dossier »',importDone:'{n} notes et {f} dossiers importés.',importBad:'Fichiers illisibles (format non pris en charge) : ',importFail:'Échec de l\'import : ',saveFail:'Enregistrement impossible : '},
+  es:{_name:'Español',app:'Notas',email:'Correo',password:'Contraseña',signIn:'Iniciar sesión',signUp:'Crear cuenta',forgot:'Olvidé mi contraseña',resetSent:'Enlace de restablecimiento enviado.',errCred:'Correo o contraseña incorrectos.',errExists:'Este correo ya está registrado.',errWeak:'La contraseña debe tener al menos 6 caracteres.',errEmail:'Correo no válido.',errNoPw:'Escribe la contraseña.',errNoEmail:'Escribe el correo.',errMany:'Demasiados intentos. Espera un momento.',errNet:'Sin conexión a internet.',errGeneric:'Ocurrió un error: ',untitled:'(nota vacía)',notes:'Notas',folders:'Carpetas',menu:'Menú',noFolder:'Sin carpeta',folder:'Carpeta',searchFolders:'Buscar carpetas o notas',search:'Buscar',noMatchNote:'No hay notas coincidentes.',noNotes:'Aún no hay notas. Toca +.',folderEmpty:'Esta carpeta está vacía.',noMatchFolder:'No hay carpetas ni notas coincidentes.',noFolders:'Aún no hay carpetas. Toca +.',backup:'Copia de seguridad (descargar .json)',restore:'Restaurar (.json / .txt)',signOut:'Cerrar sesión',language:'Idioma',newNote:'Nueva nota',newList:'Nueva lista',cancel:'Cancelar',checklist:'Lista',note:'Nota',findInNote:'Buscar en esta nota',title:'Título',writeNote:'Escribe una nota...',item:'Elemento',addItem:'Añadir elemento',results:'resultados',edit:'Editar',done:'Listo',back:'Atrás',confirmDelNote:'¿Eliminar esta nota?',folderName:'Nombre de la carpeta:',folderEmoji:'Emoji (opcional):',confirmDelFolder:'¿Eliminar la carpeta "{n}"?',folderHasNotes:'Esta carpeta tiene {n} notas.\nAceptar = eliminar también las notas\nCancelar = mover las notas a "Sin carpeta"',importDone:'{n} notas y {f} carpetas importadas.',importBad:'Archivos ilegibles (formato no admitido): ',importFail:'Error al importar: ',saveFail:'No se pudo guardar: '}
 };
+let lang = 'en';
+try { const sl = localStorage.getItem('lang'); if (sl && L[sl]) lang = sl; } catch (_) {}
+document.documentElement.lang = lang;
+const T = k => (L[lang] && L[lang][k]) ?? L.en[k] ?? k;
+const langOpts = () => Object.keys(L).map(k => `<option value="${k}" ${k === lang ? 'selected' : ''}>${L[k]._name}</option>`).join('');
+const errKeys = {'auth/invalid-credential':'errCred','auth/invalid-login-credentials':'errCred','auth/email-already-in-use':'errExists','auth/weak-password':'errWeak','auth/invalid-email':'errEmail','auth/missing-password':'errNoPw','auth/missing-email':'errNoEmail','auth/too-many-requests':'errMany','auth/network-request-failed':'errNet'};
 
 let user = null, notes = [], folders = [], unsubs = [];
 let view = {n:'notes'}, q = '', ed = null, prev = null, saveT = null;
@@ -117,13 +125,13 @@ onAuthStateChanged(auth, u => {
 });
 
 function authView() {
-  app.innerHTML = `<div class="auth"><h1>Notlarım</h1>
-    <input id="em" type="email" placeholder="E-posta" autocomplete="email">
-    <input id="pw" type="password" placeholder="Şifre" autocomplete="current-password">
-    <button class="pri" data-a="login">Giriş yap</button>
-    <button data-a="signup">Kayıt ol</button>
-    <button class="lnk" data-a="reset">Şifremi unuttum</button>
-    <p id="msg"></p></div>`;
+  app.innerHTML = `<div class="auth"><h1>${T('app')}</h1>
+    <input id="em" type="email" placeholder="${T('email')}" autocomplete="email">
+    <input id="pw" type="password" placeholder="${T('password')}" autocomplete="current-password">
+    <button class="pri" data-a="login">${T('signIn')}</button>
+    <button data-a="signup">${T('signUp')}</button>
+    <button class="lnk" data-a="reset">${T('forgot')}</button>
+    <select id="lang">${langOpts()}</select><p id="msg"></p></div>`;
 }
 function msg(t, ok) { const m = $('#msg'); if (m) { m.textContent = t; m.className = ok ? 'ok' : ''; } }
 async function authDo(kind) {
@@ -131,14 +139,14 @@ async function authDo(kind) {
   try {
     if (kind === 'login') await signInWithEmailAndPassword(auth, em, pw);
     else if (kind === 'signup') await createUserWithEmailAndPassword(auth, em, pw);
-    else { await sendPasswordResetEmail(auth, em); msg('Sıfırlama bağlantısı e-postana gönderildi.', true); }
-  } catch (e) { msg(errs[e.code] || 'Bir hata oluştu: ' + e.code); }
+    else { await sendPasswordResetEmail(auth, em); msg(T('resetSent'), true); }
+  } catch (e) { msg(errKeys[e.code] ? T(errKeys[e.code]) : T('errGeneric') + e.code); }
 }
 
 /* ---------- Yardımcılar ---------- */
-const ntitle = n => n.title || (n.text || '').split('\n')[0] || (n.items && n.items[0] && n.items[0].t) || '(boş not)';
+const ntitle = n => n.title || (n.text || '').split('\n')[0] || (n.items && n.items[0] && n.items[0].t) || T('untitled');
 const nbody = n => ((n.title||'') + ' ' + (n.text||'') + ' ' + (n.items||[]).map(i => i.t).join(' ')).toLowerCase();
-const fdate = ms => new Date(ms || 0).toLocaleDateString('tr-TR', {day:'numeric', month:'short'});
+const fdate = ms => new Date(ms || 0).toLocaleDateString(lang, {day:'numeric', month:'short'});
 const byTime = (a, b) => (b.updated || 0) - (a.updated || 0);
 const match = n => !q || nbody(n).includes(q.toLowerCase());
 const col = name => collection(db, 'users', user.uid, name);
@@ -149,20 +157,20 @@ function render() {
   if (!user) { authView(); return; }
   if (view.n === 'editor') { editorView(); return; }
   const v = view.n, fo = folders.find(f => f.id === view.f);
-  let title = v === 'notes' ? 'Notlar' : v === 'folders' ? 'Klasörler' : v === 'menu' ? 'Menü'
-    : view.f === 'none' ? 'Klasörsüz' : (fo ? esc((fo.emoji || '📁') + ' ' + fo.name) : 'Klasör');
-  const back = v === 'folder' ? '<button class="ib" data-a="back">←</button>' : '';
+  let title = v === 'notes' ? T('notes') : v === 'folders' ? T('folders') : v === 'menu' ? T('menu')
+    : view.f === 'none' ? T('noFolder') : (fo ? esc((fo.emoji || '📁') + ' ' + fo.name) : T('folder'));
+  const back = v === 'folder' ? `<button class="backbtn" data-a="back">← ${T('back')}</button>` : '';
   const acts = (v === 'folder' && fo) ? '<button class="ib" data-a="editf">✏️</button><button class="ib" data-a="delf">🗑️</button>' : '';
   const search = v === 'menu' ? '' :
-    `<input class="sb" id="q" type="search" placeholder="${v === 'folders' ? 'Klasör veya not ara' : 'Ara'}" value="${esc(q)}">`;
+    `<input class="sb" id="q" type="search" placeholder="${v === 'folders' ? T('searchFolders') : T('search')}" value="${esc(q)}">`;
   const showFab = v !== 'menu';
   app.innerHTML = `<header><div class="top">${back}<h1>${title}</h1>${acts}</div>${search}</header>
     <div id="list"></div>
     ${showFab ? '<button class="fab" data-a="fab">+</button>' : ''}
     <nav>
-      <button data-a="tab" data-id="notes" class="${v === 'notes' ? 'on' : ''}"><span>📝</span>Notlar</button>
-      <button data-a="tab" data-id="folders" class="${v === 'folders' || v === 'folder' ? 'on' : ''}"><span>📁</span>Klasörler</button>
-      <button data-a="tab" data-id="menu" class="${v === 'menu' ? 'on' : ''}"><span>☰</span>Menü</button>
+      <button data-a="tab" data-id="notes" class="${v === 'notes' ? 'on' : ''}"><span>📝</span>${T('notes')}</button>
+      <button data-a="tab" data-id="folders" class="${v === 'folders' || v === 'folder' ? 'on' : ''}"><span>📁</span>${T('folders')}</button>
+      <button data-a="tab" data-id="menu" class="${v === 'menu' ? 'on' : ''}"><span>☰</span>${T('menu')}</button>
     </nav>`;
   renderList();
 }
@@ -176,27 +184,27 @@ function renderList() {
   const v = view.n; let h = '';
   if (v === 'notes') {
     const l = notes.filter(match).sort(byTime);
-    h = l.length ? l.map(noteCard).join('') : `<div class="empty">${q ? 'Eşleşen not yok.' : 'Henüz not yok. Sağ alttaki + ile ekle.'}</div>`;
+    h = l.length ? l.map(noteCard).join('') : `<div class="empty">${q ? T('noMatchNote') : T('noNotes')}</div>`;
   } else if (v === 'folder') {
     const l = notes.filter(n => sameF(n) && match(n)).sort(byTime);
-    h = l.length ? l.map(noteCard).join('') : `<div class="empty">${q ? 'Eşleşen not yok.' : 'Bu klasör boş.'}</div>`;
+    h = l.length ? l.map(noteCard).join('') : `<div class="empty">${q ? T('noMatchNote') : T('folderEmpty')}</div>`;
   } else if (v === 'folders') {
     const ql = q.toLowerCase();
     const cnt = id => notes.filter(n => (id === 'none' ? !n.folderId : n.folderId === id) && match(n)).length;
     const rows = [];
     const un = cnt('none');
-    if (un && (!q || 'klasörsüz'.includes(ql) || un)) rows.push({id:'none', name:'Klasörsüz', emoji:'🗂️', c:un});
+    if (un && (!q || T('noFolder').toLowerCase().includes(ql) || un)) rows.push({id:'none', name:T('noFolder'), emoji:'🗂️', c:un});
     folders.slice().sort(byTime).forEach(f => {
       const c = cnt(f.id);
       if (!q || f.name.toLowerCase().includes(ql) || c) rows.push({...f, c: q ? c : notes.filter(n => n.folderId === f.id).length});
     });
     h = rows.length ? rows.map(f => `<button class="card f" data-a="openf" data-id="${f.id}"><span class="em">${esc(f.emoji || '📁')}</span><div class="t">${esc(f.name)}</div><span class="badge">${f.c}</span></button>`).join('')
-      : `<div class="empty">${q ? 'Eşleşen klasör veya not yok.' : 'Henüz klasör yok. + ile oluştur.'}</div>`;
+      : `<div class="empty">${q ? T('noMatchFolder') : T('noFolders')}</div>`;
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)} (v4)</p>
-      <button data-a="export">⬇️ Backup (download .json)</button>
-      <button data-a="import">⬆️ Restore (.json / .txt)</button>
-      <button data-a="logout">🚪 Çıkış yap</button></div>`;
+    h = `<div class="menu"><p>${esc(user.email)} (v5)</p>
+      <button data-a="export">⬇️ ${T('backup')}</button>
+      <button data-a="import">⬆️ ${T('restore')}</button>
+      <label class="lang">🌐 ${T('language')} <select id="lang">${langOpts()}</select></label><button data-a="logout">🚪 ${T('signOut')}</button></div>`;
   }
   el.innerHTML = h;
 }
@@ -206,38 +214,39 @@ function openNote(id, type) {
   prev = {...view};
   if (id) {
     const n = notes.find(x => x.id === id); if (!n) return;
-    ed = {id, title:n.title || '', type:n.type || 'text', text:n.text || '', items:(n.items || []).map(i => ({...i})), folderId:n.folderId || '', isNew:false};
+    ed = {id, title:n.title || '', type:n.type || 'text', text:n.text || '', items:(n.items || []).map(i => ({...i})), folderId:n.folderId || '', isNew:false, editing:false, dirty:false};
   } else {
-    ed = {id: doc(col('notes')).id, title:'', type, text:'', items: type === 'list' ? [{t:'', d:false}] : [], folderId: (prev.n === 'folder' && prev.f !== 'none') ? prev.f : '', isNew:true};
+    ed = {id: doc(col('notes')).id, title:'', type, text:'', items: type === 'list' ? [{t:'', d:false}] : [], folderId: (prev.n === 'folder' && prev.f !== 'none') ? prev.f : '', isNew:true, editing:true, dirty:false};
   }
   view = {n:'editor'}; fm = []; fi = -1; render();
 }
 function itemsHTML() {
+  const ro = ed.editing ? '' : ' readonly';
   return ed.items.map((it, i) => `<div class="row"><input type="checkbox" class="cb" data-i="${i}" ${it.d ? 'checked' : ''}>
-    <input class="iti ${it.d ? 'done' : ''}" data-i="${i}" value="${esc(it.t)}" placeholder="Madde">
-    <button class="ib" data-a="deli" data-i="${i}">✕</button></div>`).join('');
+    <input class="iti ${it.d ? 'done' : ''}" data-i="${i}" value="${esc(it.t)}" placeholder="${T('item')}"${ro}>
+    ${ed.editing ? `<button class="ib" data-a="deli" data-i="${i}">✕</button>` : ''}</div>`).join('');
 }
 function editorView() {
-  const opts = '<option value="">Klasörsüz</option>' + folders.map(f => `<option value="${f.id}" ${f.id === ed.folderId ? 'selected' : ''}>${esc((f.emoji || '📁') + ' ' + f.name)}</option>`).join('');
-  app.innerHTML = `<header><div class="top"><button class="ib" data-a="close">←</button><h1>${ed.type === 'list' ? 'Liste' : 'Not'}</h1><button class="ib" data-a="deln">🗑️</button></div>
-    <div class="fbar"><input class="sb" id="fq" type="search" placeholder="Bu notta ara"><span id="fc"></span>
+  const ro = ed.editing ? '' : ' readonly';
+  app.innerHTML = `<header><div class="top"><button class="backbtn" data-a="close">← ${T('back')}</button><h1>${ed.type === 'list' ? T('checklist') : T('note')}</h1>
+    <button class="ebtn ${ed.editing ? 'on' : ''}" data-a="toggleedit">${ed.editing ? '✓ ' + T('done') : '✏️ ' + T('edit')}</button><button class="ib" data-a="deln">🗑️</button></div>
+    <div class="fbar"><input class="sb" id="fq" type="search" placeholder="${T('findInNote')}"><span id="fc"></span>
     <button class="ib" data-a="prevm">▲</button><button class="ib" data-a="nextm">▼</button></div></header>
     <div class="ed">
-      <input class="ti" id="t" placeholder="Başlık" value="${esc(ed.title)}">
-      <select id="fs">${opts}</select>
-      ${ed.type === 'list' ? `<div id="items">${itemsHTML()}</div><button class="addi" data-a="addi">+ Madde ekle</button>`
-        : `<textarea id="tx" placeholder="Not yaz...">${esc(ed.text)}</textarea>`}
+      <input class="ti" id="t" placeholder="${T('title')}" value="${esc(ed.title)}"${ro}>
+      ${ed.type === 'list' ? `<div id="items">${itemsHTML()}</div>${ed.editing ? `<button class="addi" data-a="addi">+ ${T('addItem')}</button>` : ''}`
+        : `<textarea id="tx" placeholder="${T('writeNote')}"${ro}>${esc(ed.text)}</textarea>`}
     </div>`;
-  if (ed.isNew) { const f = ed.type === 'list' ? $('.iti') : $('#tx'); if (f) f.focus(); }
+  if (ed.isNew && ed.editing) { const f = ed.type === 'list' ? $('.iti') : $('#tx'); if (f) f.focus(); }
 }
-function scheduleSave() { clearTimeout(saveT); saveT = setTimeout(saveNote, 500); }
+function scheduleSave() { if (ed) ed.dirty = true; clearTimeout(saveT); saveT = setTimeout(saveNote, 500); }
 async function saveNote() {
-  clearTimeout(saveT); if (!ed) return;
+  clearTimeout(saveT); if (!ed || !ed.dirty) return;
   const empty = !ed.title.trim() && !ed.text.trim() && !ed.items.some(i => i.t.trim());
   if (empty && ed.isNew) return;
-  ed.isNew = false;
+  ed.isNew = false; ed.dirty = false;
   const data = {title:ed.title, type:ed.type, text:ed.text, items:ed.items, folderId:ed.folderId || '', updated:Date.now()};
-  try { await setDoc(doc(db, 'users', user.uid, 'notes', ed.id), data); } catch (e) { alert('Kaydedilemedi: ' + e.message); }
+  try { await setDoc(doc(db, 'users', user.uid, 'notes', ed.id), data); } catch (e) { if (ed) ed.dirty = true; alert(T('saveFail') + e.message); }
 }
 function doFind() {
   const s = ($('#fq').value || '').toLowerCase(); fm = []; fi = -1;
@@ -246,7 +255,7 @@ function doFind() {
     else ed.items.forEach((it, i) => { if (it.t.toLowerCase().includes(s)) fm.push(i); });
   }
   if (ed.type === 'list') document.querySelectorAll('.row').forEach((r, i) => r.classList.toggle('hit', fm.includes(i)));
-  $('#fc').textContent = s ? (fm.length ? fm.length + ' sonuç' : '0') : '';
+  $('#fc').textContent = s ? (fm.length ? fm.length + ' ' + T('results') : '0') : '';
 }
 function step(d) {
   if (!fm.length) return;
@@ -271,7 +280,7 @@ document.addEventListener('click', async e => {
   if (a === 'fab') {
     if (view.n === 'folders') return newFolder();
     const s = document.createElement('div'); s.className = 'sheet';
-    s.innerHTML = '<div><button data-a="newnote">📝 Yeni not</button><button data-a="newlist">☑️ Yeni liste</button><button data-a="sheetx">Vazgeç</button></div>';
+    s.innerHTML = `<div><button data-a="newnote">📝 ${T('newNote')}</button><button data-a="newlist">☑️ ${T('newList')}</button><button data-a="sheetx">${T('cancel')}</button></div>`;
     return document.body.appendChild(s);
   }
   if (a === 'sheetx') return document.querySelector('.sheet')?.remove();
@@ -279,10 +288,15 @@ document.addEventListener('click', async e => {
   if (a === 'editf') return editFolder();
   if (a === 'delf') return delFolder();
   if (a === 'deln') {
-    if (!confirm('Bu not silinsin mi?')) return;
+    if (!confirm(T('confirmDelNote'))) return;
     clearTimeout(saveT);
     try { await deleteDoc(doc(db, 'users', user.uid, 'notes', ed.id)); } catch (_) {}
     ed = null; view = prev || {n:'notes'}; return render();
+  }
+  if (a === 'toggleedit') {
+    if (ed.editing) { await saveNote(); ed.editing = false; editorView(); }
+    else { ed.editing = true; editorView(); const f = ed.type === 'list' ? document.querySelector('.iti') : $('#tx'); if (f) { f.focus(); if (f.setSelectionRange) { const n = f.value.length; f.setSelectionRange(n, n); } } }
+    return;
   }
   if (a === 'addi') { ed.items.push({t:'', d:false}); $('#items').innerHTML = itemsHTML(); const r = document.querySelectorAll('.iti'); r[r.length - 1].focus(); return scheduleSave(); }
   if (a === 'deli') { ed.items.splice(i, 1); $('#items').innerHTML = itemsHTML(); doFind(); return scheduleSave(); }
@@ -305,7 +319,9 @@ app.addEventListener('input', e => {
   scheduleSave();
 });
 app.addEventListener('change', e => {
-  const t = e.target; if (!ed) return;
+  const t = e.target;
+  if (t.id === 'lang') { lang = t.value; try { localStorage.setItem('lang', lang); } catch (_) {} document.documentElement.lang = lang; render(); return; }
+  if (!ed) return;
   if (t.id === 'fs') { ed.folderId = t.value; scheduleSave(); }
   else if (t.classList.contains('cb')) {
     const i = +t.dataset.i; ed.items[i].d = t.checked;
@@ -313,7 +329,7 @@ app.addEventListener('change', e => {
   }
 });
 app.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && ed && e.target.classList.contains('iti')) {
+  if (e.key === 'Enter' && ed && ed.editing && e.target.classList.contains('iti')) {
     e.preventDefault(); const i = +e.target.dataset.i;
     ed.items.splice(i + 1, 0, {t:'', d:false}); $('#items').innerHTML = itemsHTML();
     document.querySelectorAll('.iti')[i + 1].focus(); scheduleSave();
@@ -323,22 +339,22 @@ window.addEventListener('pagehide', () => { if (ed) saveNote(); });
 
 /* ---------- Klasörler ---------- */
 async function newFolder() {
-  const name = (prompt('Klasör adı:') || '').trim(); if (!name) return;
-  const emoji = (prompt('Emoji (boş bırakabilirsin):', '📁') || '📁').trim();
+  const name = (prompt(T('folderName')) || '').trim(); if (!name) return;
+  const emoji = (prompt(T('folderEmoji'), '📁') || '📁').trim();
   await setDoc(doc(col('folders')), {name, emoji, updated:Date.now()});
 }
 async function editFolder() {
   const f = folders.find(x => x.id === view.f); if (!f) return;
-  const name = (prompt('Klasör adı:', f.name) || '').trim(); if (!name) return;
-  const emoji = (prompt('Emoji:', f.emoji || '📁') || '📁').trim();
+  const name = (prompt(T('folderName'), f.name) || '').trim(); if (!name) return;
+  const emoji = (prompt(T('folderEmoji'), f.emoji || '📁') || '📁').trim();
   await setDoc(doc(db, 'users', user.uid, 'folders', f.id), {name, emoji, updated:Date.now()});
   render();
 }
 async function delFolder() {
   const f = folders.find(x => x.id === view.f); if (!f) return;
-  if (!confirm('"' + f.name + '" klasörü silinsin mi?')) return;
+  if (!confirm(T('confirmDelFolder').replace('{n}', f.name))) return;
   const inside = notes.filter(n => n.folderId === f.id);
-  const delNotes = inside.length && confirm(inside.length + ' not var.\nTamam = notlar da silinsin\nİptal = notlar Klasörsüz\'e taşınsın');
+  const delNotes = inside.length && confirm(T('folderHasNotes').replace('{n}', inside.length));
   const b = writeBatch(db);
   inside.forEach(n => { const r = doc(db, 'users', user.uid, 'notes', n.id); delNotes ? b.delete(r) : b.update(r, {folderId:''}); });
   b.delete(doc(db, 'users', user.uid, 'folders', f.id));
@@ -383,7 +399,7 @@ async function importFiles(files) {
       try {
         const d = JSON.parse(txt);
         const nl = Array.isArray(d) ? d : (d.notes || []), fl = Array.isArray(d) ? [] : (d.folders || []);
-        fl.forEach(x => { const id = String(x.id); ops.push([doc(db,'users',user.uid,'folders',id), {name:String(x.name || 'Klasör'), emoji:x.emoji || '📁', updated:Number(x.updated) || Date.now()}]); fmap[String(x.name || '').toLowerCase()] = id; nFolders++; });
+        fl.forEach(x => { const id = String(x.id); ops.push([doc(db,'users',user.uid,'folders',id), {name:String(x.name || 'Folder'), emoji:x.emoji || '📁', updated:Number(x.updated) || Date.now()}]); fmap[String(x.name || '').toLowerCase()] = id; nFolders++; });
         nl.forEach(addNote);
       } catch (e) { bad.push(f.name); }
     } else if (/\.txt$/i.test(f.name)) {
@@ -392,9 +408,9 @@ async function importFiles(files) {
   }
   for (let i = 0; i < ops.length; i += 400) {
     const b = writeBatch(db); ops.slice(i, i + 400).forEach(([r, d]) => b.set(r, d));
-    try { await b.commit(); } catch (e) { alert('Import başarısız: ' + e.message); return; }
+    try { await b.commit(); } catch (e) { alert(T('importFail') + e.message); return; }
   }
-  alert(nNotes + ' not, ' + nFolders + ' klasör içe aktarıldı.' + (bad.length ? '\nOkunamayan dosyalar (biçim desteklenmiyor): ' + bad.join(', ') : ''));
+  alert(T('importDone').replace('{n}', nNotes).replace('{f}', nFolders) + (bad.length ? '\n' + T('importBad') + bad.join(', ') : ''));
 }
 </script>
 </body>
