@@ -119,6 +119,7 @@ h1.ft{margin:8px 2px 2px;font-size:22px;font-weight:600}
 .fsz button{min-width:56px;text-align:center;padding:8px 16px}
 .fsz button.on{background:var(--ac);color:#102}
 .ed select{width:100%}
+.menu .tog.on{background:var(--ac);color:#102;font-weight:700}
 </style>
 </head>
 <body>
@@ -159,10 +160,11 @@ const errKeys = {'auth/invalid-credential':'errCred','auth/invalid-login-credent
 
 let user = null, notes = [], folders = [], trashNotes = [], trashFolders = [], unsubs = [];
 let view = {n:'notes'}, q = '', ed = null, prev = null, saveT = null;
-let fm = [], fi = -1, fq = '', lcur = -1, fmode = '', selOn = false;
+let fm = [], fi = -1, fq = '', lcur = -1, fmode = '', selOn = false, editMode = false;
 const sel = new Set();
 let fsz = 'm'; try { fsz = localStorage.getItem('fsz') || 'm'; } catch (_) {}
-const KS = {s:.88, m:1, l:1.22};
+const KS = {m:1, l:1.22, x:1.5};
+if (!KS[fsz]) fsz = 'm';
 document.documentElement.style.setProperty('--k', KS[fsz] || 1);
 
 /* ---------- Giriş ---------- */
@@ -242,12 +244,12 @@ function render() {
   const hb = (a, cls, label, on) => `<button class="hb ${cls} ${on ? 'on' : ''}" data-a="${a}">${label}</button>`;
   const delB = hb('selstart', 'del', selOn ? '✕ Cancel' : '🗑️ ' + T('delete'), selOn);
   let title = '', acts = '';
-  if (v === 'folders') { title = T('folders'); acts = hb('fm_rename', 'edit', fmode === 'rename' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'rename') + delB; }
-  else if (v === 'notes') { title = T('notes'); acts = hb('nm_edit', 'edit', fmode === 'edit' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'edit') + delB; }
+  if (v === 'folders') { title = T('folders'); acts = editMode ? hb('fm_rename', 'edit', fmode === 'rename' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'rename') + delB : ''; }
+  else if (v === 'notes') { title = T('notes'); acts = editMode ? hb('nm_edit', 'edit', fmode === 'edit' ? '✓ ' + T('done') : '✏️ ' + T('edit'), fmode === 'edit') + delB : ''; }
   else if (v === 'folder') {
     title = view.f === 'none' ? T('noFolder') : (fo ? esc((fo.emoji || '📁') + ' ' + fo.name) : T('folder'));
-    acts = hb('back', 'back', '← ' + T('back')) + (view.f !== 'none' && fo ? hb('editf', 'edit', '✏️ ' + T('edit')) : '') + delB;
-  } else if (v === 'trash') { title = 'Deleted items'; acts = hb('mback', 'back', '← ' + T('back')) + hb('tempty', 'del', '🗑️ Empty'); }
+    acts = hb('back', 'back', '← ' + T('back')) + (editMode ? (view.f !== 'none' && fo ? hb('editf', 'edit', '✏️ ' + T('edit')) : '') + delB : '');
+  } else if (v === 'trash') { title = 'Deleted items'; acts = hb('mback', 'back', '← ' + T('back')) + (editMode ? hb('tempty', 'del', '🗑️ Empty') : ''); }
   else title = T('menu');
   const lists = v !== 'menu' && v !== 'trash';
   const search = lists ? searchBar(v === 'folders' ? T('searchFolders') : T('search')) : '';
@@ -297,8 +299,8 @@ function renderList() {
       ? '<div class="hint rename">Tap to select. Restore puts items back. Delete forever cannot be undone.</div>' + items.map(i => `<button class="card${sel.has(i.k) ? ' sel' : ''}" data-a="seltoggle" data-id="${i.k}"><span class="chk">${sel.has(i.k) ? '☑' : '☐'}</span><div class="tw"><div class="t">${esc(i.title)}</div><div class="sub">${i.kind} · deleted ${fdate(i.d)}</div></div></button>`).join('')
       : '<div class="empty">Nothing here. Deleted items show up here.</div>';
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)} (v15)</p>
-      <div class="fsz"><span>Text size</span>${['s', 'm', 'l'].map(k => `<button data-a="fs" data-id="${k}" class="${fsz === k ? 'on' : ''}" style="font-size:${{s:14, m:18, l:23}[k]}px">A</button>`).join('')}</div><button data-a="export">⬇️ ${T('backup')}</button>
+    h = `<div class="menu"><p>${esc(user.email)} (v16)</p>
+      <button data-a="editmode" class="tog ${editMode ? 'on' : ''}">✏️ Edit mode: ${editMode ? 'ON' : 'OFF'}</button><div class="fsz"><span>Text size</span>${['m', 'l', 'x'].map(k => `<button data-a="fs" data-id="${k}" class="${fsz === k ? 'on' : ''}" style="font-size:${{m:18, l:24, x:30}[k]}px">A</button>`).join('')}</div><button data-a="export">⬇️ ${T('backup')}</button>
       <button data-a="cnimport">📥 Import ColorNote backup</button><button data-a="import">⬆️ ${T('restore')}</button>
       <button data-a="trashopen">🗑️ Deleted items (${trashNotes.length + trashFolders.length})</button><button data-a="logout">🚪 ${T('signOut')}</button></div>`;
   }
@@ -351,7 +353,7 @@ function editorView() {
         : ed.editing ? `<textarea id="tx" placeholder="${T('writeNote')}">${esc(ed.text)}</textarea>` : `<div id="view" class="view">${viewHTML()}</div>`}
     </div>
     <div class="ctl last"><div class="fbar"><input class="sb" id="fq" type="search" placeholder="${T('findInNote')}"><span id="fc"></span><button class="ib" data-a="prevm">▲</button><button class="ib" data-a="nextm">▼</button></div>
-      <div class="acts"><button class="hb back" data-a="close">← ${T('back')}</button><button class="hb edit ${ed.editing ? 'on' : ''}" data-a="toggleedit">${ed.editing ? '✓ ' + T('done') : '✏️ ' + T('edit')}</button><button class="hb del" data-a="deln">🗑️ ${T('delete')}</button></div></div>`;
+      <div class="acts"><button class="hb back" data-a="close">← ${T('back')}</button>${editMode || ed.editing ? `<button class="hb edit ${ed.editing ? 'on' : ''}" data-a="toggleedit">${ed.editing ? '✓ ' + T('done') : '✏️ ' + T('edit')}</button>` : ''}${editMode ? `<button class="hb del" data-a="deln">🗑️ ${T('delete')}</button>` : ''}</div></div>`;
   if (ed.isNew && ed.editing) { const f = ed.type === 'list' ? $('.iti') : $('#tx'); if (f) f.focus(); }
 }
 function scheduleSave() { if (ed) ed.dirty = true; clearTimeout(saveT); saveT = setTimeout(saveNote, 500); }
@@ -410,6 +412,7 @@ document.addEventListener('click', async e => {
   if (a === 'seltoggle') { sel.has(id) ? sel.delete(id) : sel.add(id); el.classList.toggle('sel', sel.has(id)); const k = el.querySelector('.chk'); if (k) k.textContent = sel.has(id) ? '☑' : '☐'; return renderSelBar(); }
   if (a === 'seldo') return deleteSelected();
   if (a === 'cnimport') return cnPick();
+  if (a === 'editmode') { editMode = !editMode; fmode = ''; selOn = false; sel.clear(); return render(); }
   if (a === 'fs') { fsz = id; try { localStorage.setItem('fsz', fsz); } catch (_) {} document.documentElement.style.setProperty('--k', KS[fsz] || 1); return render(); }
   if (a === 'nm_edit') { fmode = fmode === 'edit' ? '' : 'edit'; selOn = false; sel.clear(); return render(); }
   if (a === 'openedit') return openNote(id, undefined, true);
