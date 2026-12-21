@@ -297,9 +297,9 @@ function renderList() {
       ? '<div class="hint rename">Tap to select. Restore puts items back. Delete forever cannot be undone.</div>' + items.map(i => `<button class="card${sel.has(i.k) ? ' sel' : ''}" data-a="seltoggle" data-id="${i.k}"><span class="chk">${sel.has(i.k) ? '☑' : '☐'}</span><div class="tw"><div class="t">${esc(i.title)}</div><div class="sub">${i.kind} · deleted ${fdate(i.d)}</div></div></button>`).join('')
       : '<div class="empty">Nothing here. Deleted items show up here.</div>';
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)} (v14)</p>
+    h = `<div class="menu"><p>${esc(user.email)} (v15)</p>
       <div class="fsz"><span>Text size</span>${['s', 'm', 'l'].map(k => `<button data-a="fs" data-id="${k}" class="${fsz === k ? 'on' : ''}" style="font-size:${{s:14, m:18, l:23}[k]}px">A</button>`).join('')}</div><button data-a="export">⬇️ ${T('backup')}</button>
-      <button data-a="import">⬆️ ${T('restore')}</button>
+      <button data-a="cnimport">📥 Import ColorNote backup</button><button data-a="import">⬆️ ${T('restore')}</button>
       <button data-a="trashopen">🗑️ Deleted items (${trashNotes.length + trashFolders.length})</button><button data-a="logout">🚪 ${T('signOut')}</button></div>`;
   }
   if (v === 'folders' && fmode) h = `<div class="hint rename">Tap a folder to rename it</div>` + h;
@@ -409,6 +409,7 @@ document.addEventListener('click', async e => {
   if (a === 'selcancel') { selOn = false; sel.clear(); return render(); }
   if (a === 'seltoggle') { sel.has(id) ? sel.delete(id) : sel.add(id); el.classList.toggle('sel', sel.has(id)); const k = el.querySelector('.chk'); if (k) k.textContent = sel.has(id) ? '☑' : '☐'; return renderSelBar(); }
   if (a === 'seldo') return deleteSelected();
+  if (a === 'cnimport') return cnPick();
   if (a === 'fs') { fsz = id; try { localStorage.setItem('fsz', fsz); } catch (_) {} document.documentElement.style.setProperty('--k', KS[fsz] || 1); return render(); }
   if (a === 'nm_edit') { fmode = fmode === 'edit' ? '' : 'edit'; selOn = false; sel.clear(); return render(); }
   if (a === 'openedit') return openNote(id, undefined, true);
@@ -571,6 +572,112 @@ function exportJSON() {
   a.download = 'notlarim-yedek.json'; a.click(); URL.revokeObjectURL(a.href);
 }
 
+/* ---------- ColorNote import ---------- */
+// <pure>
+function md5(bytes) {
+  const K = new Uint32Array(64), S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296);
+  const n = bytes.length, total = ((n + 8) >> 6 << 6) + 64, buf = new Uint8Array(total);
+  buf.set(bytes); buf[n] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(total - 8, (n * 8) >>> 0, true); dv.setUint32(total - 4, Math.floor(n * 8 / 4294967296), true);
+  let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+  for (let o = 0; o < total; o += 64) {
+    const M = new Uint32Array(16); for (let i = 0; i < 16; i++) M[i] = dv.getUint32(o + i * 4, true);
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++) {
+      let F, g;
+      if (i < 16) { F = (B & C) | (~B & D); g = i; }
+      else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+      else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; }
+      else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+      F = (F + A + K[i] + M[g]) >>> 0;
+      A = D; D = C; C = B;
+      B = (B + ((F << S[i]) | (F >>> (32 - S[i])))) >>> 0;
+    }
+    a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+  }
+  const out = new Uint8Array(16), ov = new DataView(out.buffer);
+  ov.setUint32(0, a0, true); ov.setUint32(4, b0, true); ov.setUint32(8, c0, true); ov.setUint32(12, d0, true);
+  return out;
+}
+const catBytes = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; a.forEach(x => { o.set(x, i); i += x.length; }); return o; };
+async function decryptBackup(buf, pw) {
+  const enc = new TextEncoder(), salt = enc.encode('ColorNote Fixed Salt'), p = enc.encode(pw);
+  const key = md5(catBytes(p, salt)), iv = md5(catBytes(key, p, salt));
+  const k = await crypto.subtle.importKey('raw', key, 'AES-CBC', false, ['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-CBC', iv}, k, buf.slice(28)));
+}
+function parseChunks(p) {
+  const dv = new DataView(p.buffer, p.byteOffset, p.byteLength), dec = new TextDecoder('utf-8', {fatal:true});
+  const tryAt = i => {
+    if (i + 5 > p.length) return null;
+    const l = dv.getUint32(i);
+    if (l < 2 || i + 4 + l > p.length || p[i + 4] !== 0x7b) return null;
+    try { return [JSON.parse(dec.decode(p.subarray(i + 4, i + 4 + l))), i + 4 + l]; } catch (_) { return null; }
+  };
+  let start = -1;
+  for (let s0 = 16; s0 < p.length - 8 && start < 0; s0++) {
+    let i = s0, n = 0;
+    while (n < 4) { const r = tryAt(i); if (!r) break; i = r[1]; n++; }
+    if (n === 4) start = s0;
+  }
+  if (start < 0) return [];
+  const out = []; let i = start;
+  for (;;) { const r = tryAt(i); if (!r) break; out.push(r[0]); i = r[1]; }
+  return out;
+}
+function splitEmoji(t) {
+  t = String(t).trim(); const cp = [...t];
+  if (cp.length > 1 && cp[0].codePointAt(0) >= 0x1F1E6 && cp[0].codePointAt(0) <= 0x1F1FF) return [cp[0] + cp[1], cp.slice(2).join('').trim() || t];
+  if (cp.length && cp[0].codePointAt(0) > 0x2000 && !/[\p{L}\p{N}]/u.test(cp[0])) {
+    let e = cp[0], r = cp.slice(1); if (r[0] === '\ufe0f') { e += r[0]; r = r.slice(1); }
+    return [e, r.join('').trim() || t];
+  }
+  return ['📁', t];
+}
+function convertColorNote(chunks) {
+  const m = new Map();
+  chunks.forEach(c => { if (!c || !c.uuid) return; const o = m.get(c.uuid); if (!o || c.modified_date >= o.modified_date) m.set(c.uuid, c); });
+  const all = [...m.values()], fmap = {}, folders = [], notes = [];
+  all.filter(c => c.type === 128).forEach(c => {
+    let fid; try { fid = JSON.parse(c.note).folder_id; } catch (_) { return; }
+    const [e, n] = splitEmoji(c.title || ''); fmap[fid] = 'f' + fid;
+    folders.push({id:'f' + fid, name:n, emoji:e, created:c.created_date || c.modified_date, updated:c.modified_date});
+  });
+  all.forEach(c => {
+    if (c.type === 128 || c.active_state !== 0 || c.space !== 0) return;
+    const n = {id:c.uuid, title:c.title || '', type:'text', text:c.note || '', items:[], folderId:fmap[c.folder_id] || '', created:c.created_date || c.modified_date, updated:c.modified_date};
+    if (c.type === 16) {
+      n.type = 'list'; n.text = '';
+      (c.note || '').split('\n').forEach(ln => {
+        if (ln.startsWith('[V] ')) n.items.push({t:ln.slice(4), d:true});
+        else if (ln.startsWith('[ ] ')) n.items.push({t:ln.slice(4), d:false});
+        else if (ln.trim()) n.items.push({t:ln, d:false});
+      });
+    }
+    notes.push(n);
+  });
+  return {folders, notes};
+}
+// </pure>
+function cnPick() {
+  const inp = document.createElement('input'); inp.type = 'file';
+  inp.onchange = () => cnImport(inp.files[0]); inp.click();
+}
+async function cnImport(f) {
+  if (!f) return;
+  const buf = new Uint8Array(await f.arrayBuffer());
+  if (buf.length < 64 || [0, 78, 0, 79, 0, 84, 0, 69].some((b, i) => buf[i] !== b)) return notify('This does not look like a ColorNote backup (.backup) file.');
+  const pw = await askText('ColorNote backup password:', '');
+  if (pw === null) return;
+  let chunks;
+  try { chunks = parseChunks(await decryptBackup(buf, pw)); } catch (e) { return notify('Could not decrypt the file. Wrong password?'); }
+  const data = convertColorNote(chunks);
+  if (!data.notes.length && !data.folders.length) return notify('Could not read any notes. Wrong password or unsupported file.');
+  await importFiles([new File([JSON.stringify(data)], 'colornote.json', {type:'application/json'})]);
+}
+
 /* ---------- Import ---------- */
 function importPick() {
   const inp = document.createElement('input');
@@ -593,6 +700,7 @@ async function importFiles(files) {
     if (!fid && n.folder) fid = folderByName(n.folder);
     const items = Array.isArray(n.items) ? n.items.map(i => ({t:String(i.t ?? ''), d:!!i.d})) : [];
     const ref = doc(db,'users',user.uid,'notes',id), upd = Number(n.updated) || Date.now(), cr = Number(n.created) || upd;
+    if (trashNotes.some(x => x.id === id)) return;
     const ex = notes.find(x => x.id === id);
     if (ex && (ex.updated || 0) >= upd) { if (!ex.created) ops.push([ref, {created:cr}, true]); }
     else ops.push([ref, {title:String(n.title || ''), type:n.type === 'list' ? 'list' : 'text', text:String(n.text ?? n.note ?? ''), items, folderId:fid, created:cr, updated:upd}]);
@@ -604,7 +712,7 @@ async function importFiles(files) {
       try {
         const d = JSON.parse(txt);
         const nl = Array.isArray(d) ? d : (d.notes || []), fl = Array.isArray(d) ? [] : (d.folders || []);
-        fl.forEach(x => { const id = String(x.id), ref = doc(db,'users',user.uid,'folders',id), upd = Number(x.updated) || Date.now(), cr = Number(x.created) || upd; const ex = folders.find(y => y.id === id); if (ex) { if (!ex.created) ops.push([ref, {created:cr}, true]); } else ops.push([ref, {name:String(x.name || 'Folder'), emoji:x.emoji || '📁', created:cr, updated:upd}]); fmap[String(x.name || '').toLowerCase()] = id; nFolders++; });
+        fl.forEach(x => { const id = String(x.id), ref = doc(db,'users',user.uid,'folders',id), upd = Number(x.updated) || Date.now(), cr = Number(x.created) || upd; if (trashFolders.some(y => y.id === id)) return; const ex = folders.find(y => y.id === id); if (ex) { if (!ex.created) ops.push([ref, {created:cr}, true]); } else ops.push([ref, {name:String(x.name || 'Folder'), emoji:x.emoji || '📁', created:cr, updated:upd}]); fmap[String(x.name || '').toLowerCase()] = id; nFolders++; });
         nl.forEach(addNote);
       } catch (e) { bad.push(f.name); }
     } else if (/\.txt$/i.test(f.name)) {
