@@ -126,6 +126,33 @@ h1.ft{margin:8px 2px 2px;font-size:22px;font-weight:600}
 .clock{font-size:56px}
 .cbox .hb{min-width:180px;padding:12px}
 .cbox .lnk{color:var(--mute);padding:8px}
+#app{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.ctl:empty{display:none}
+@media (orientation:landscape) and (max-height:600px){
+  #app{max-width:none}
+  #app.v-list{display:grid;grid-template-columns:92px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
+  #app.v-list nav{grid-column:1;grid-row:1 / 5;flex-direction:column;justify-content:center;border-top:0;border-right:1px solid var(--line);padding-bottom:0}
+  #app.v-list nav button{flex:none;padding:10px 0}
+  #app.v-list header,#app.v-list .lwrap,#app.v-list .ctl,#app.v-list .selbar{grid-column:2}
+  #app.v-list header{grid-row:1}
+  #app.v-list .lwrap{grid-row:2}
+  #app.v-list .ctl{grid-row:3}
+  #app.v-list .selbar{grid-row:4}
+  header{display:flex;align-items:center;gap:10px;padding:6px 12px}
+  header h1.ft{margin:0;font-size:20px;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header .sortbar{margin-top:0;flex:1;padding:6px}
+  .ctl,.ctl.last{display:flex;align-items:center;gap:8px;padding:6px 12px}
+  .ctl .fbar{flex:1;margin:0}
+  .ctl .acts{margin:0;flex:none}
+  .acts .hb{flex:none;min-width:92px;padding:8px 10px}
+  #list{padding:8px 12px 80px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;align-content:start}
+  #list .card{margin:0}
+  #list .hint,#list .empty,#list .menu{grid-column:1 / -1}
+  .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .menu p{grid-column:1 / -1}
+  .view{column-width:360px;column-gap:28px}
+  .ed{padding:4px 16px 12px}
+}
 </style>
 </head>
 <body>
@@ -186,6 +213,7 @@ onAuthStateChanged(auth, u => {
 });
 
 function authView() {
+  app.className = '';
   app.innerHTML = `<div class="auth"><h1>${T('app')}</h1>
     <input id="em" type="email" placeholder="${T('email')}" autocomplete="email">
     <input id="pw" type="password" placeholder="${T('password')}" autocomplete="current-password">
@@ -246,6 +274,7 @@ function listNav(d) {
 function render() {
   if (!user) { authView(); return; }
   if (view.n === 'editor') { editorView(); return; }
+  app.className = 'v-list';
   const v = view.n, fo = folders.find(f => f.id === view.f);
   const hb = (a, cls, label, on) => `<button class="hb ${cls} ${on ? 'on' : ''}" data-a="${a}">${label}</button>`;
   const delB = hb('selstart', 'del', selOn ? '✕ Cancel' : '🗑️ ' + T('delete'), selOn);
@@ -305,7 +334,7 @@ function renderList() {
       ? '<div class="hint rename">Tap to select. Restore puts items back. Delete forever cannot be undone.</div>' + items.map(i => `<button class="card${sel.has(i.k) ? ' sel' : ''}" data-a="seltoggle" data-id="${i.k}"><span class="chk">${sel.has(i.k) ? '☑' : '☐'}</span><div class="tw"><div class="t">${esc(i.title)}</div><div class="sub">${i.kind} · deleted ${fdate(i.d)}</div></div></button>`).join('')
       : '<div class="empty">Nothing here. Deleted items show up here.</div>';
   } else if (v === 'menu') {
-    h = `<div class="menu"><p>${esc(user.email)} (v17)</p>
+    h = `<div class="menu"><p>${esc(user.email)} (v18)</p>
       <button data-a="editmode" class="tog ${editMode ? 'on' : ''}">✏️ Edit mode: ${editMode ? 'ON' : 'OFF'}</button><button data-a="awake" class="tog ${awake && 'wakeLock' in navigator ? 'on' : ''}">☀️ Keep screen on: ${'wakeLock' in navigator ? (awake ? 'ON' : 'OFF') : 'not supported here'}</button><button data-a="applock" class="tog ${lockOn ? 'on' : ''}">🔒 Lock when I come back: ${lockOn ? 'ON' : 'OFF'}</button><div class="fsz"><span>Text size</span>${['m', 'l', 'x'].map(k => `<button data-a="fs" data-id="${k}" class="${fsz === k ? 'on' : ''}" style="font-size:${{m:18, l:24, x:30}[k]}px">A</button>`).join('')}</div><button data-a="export">⬇️ ${T('backup')}</button>
       <button data-a="cnimport">📥 Import ColorNote backup</button><button data-a="import">⬆️ ${T('restore')}</button>
       <button data-a="trashopen">🗑️ Deleted items (${trashNotes.length + trashFolders.length})</button><button data-a="logout">🚪 ${T('signOut')}</button></div>`;
@@ -349,6 +378,7 @@ function scrollToEl(el, cont) {
 }
 function scrollCur() { scrollToEl(document.querySelector('mark.cur')); }
 function editorView() {
+  app.className = 'v-ed';
   fq = ''; fm = []; fi = -1;
   const ro = ed.editing ? '' : ' readonly';
   const opts = '<option value="">' + T('noFolder') + '</option>' + folders.map(f => `<option value="${f.id}" ${f.id === ed.folderId ? 'selected' : ''}>${esc((f.emoji || '📁') + ' ' + f.name)}</option>`).join('');
