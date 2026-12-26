@@ -25,7 +25,7 @@ h1.ft{margin:4px 2px 0;font-size:28px;font-weight:700;letter-spacing:-.01em;colo
 #list{flex:1;overflow:auto;padding:6px 12px 100px;min-height:0}
 .card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-left:6px solid var(--ac);border-radius:14px;padding:14px;margin-bottom:10px}
 .card .t{flex:1;font-size:calc(18px * var(--k));font-weight:600;color:var(--tx);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
-.card .d{color:var(--mute);font-size:14px}
+.card .d{color:var(--mute);font-size:14px;white-space:nowrap;flex:none}
 .card.f{border-left-color:var(--ac-s);background:var(--card)}
 .card .em{font-size:26px;line-height:1}
 .card.cur{outline:3px solid var(--blue)}
@@ -150,7 +150,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const FM = {'İ':'i','I':'i','ı':'i','Ş':'s','ş':'s','Ğ':'g','ğ':'g','Ü':'u','ü':'u','Ö':'o','ö':'o','Ç':'c','ç':'c'};
 const fold = s => String(s ?? '').replace(/[İIıŞşĞğÜüÖöÇç]/g, c => FM[c]).toLowerCase();
 const L = {
-  en:{_name:'English',app:'Notes',email:'Email',password:'Password',signIn:'Sign in',signUp:'Create account',forgot:'Forgot password',resetSent:'Reset link sent to your email.',errCred:'Wrong email or password.',errExists:'This email is already registered.',errWeak:'Password must be at least 6 characters.',errEmail:'Invalid email address.',errNoPw:'Enter your password.',errNoEmail:'Enter your email.',errMany:'Too many attempts. Wait a moment.',errNet:'No internet connection.',errGeneric:'Something went wrong: ',untitled:'(empty note)',notes:'Notes',folders:'Folders',menu:'Menu',noFolder:'No folder',folder:'Folder',searchFolders:'Search folders or notes',search:'Search',noMatchNote:'No matching notes.',noNotes:'No notes yet. Tap + to add one.',folderEmpty:'This folder is empty.',noMatchFolder:'No matching folders or notes.',noFolders:'No folders yet. Tap + to create one.',backup:'Backup (download .json)',restore:'Restore (.json / .txt)',signOut:'Sign out',language:'Language',newNote:'New note',newList:'New checklist',cancel:'Cancel',checklist:'Checklist',note:'Note',findInNote:'Search in this note',title:'Title',writeNote:'Write a note...',item:'Item',addItem:'Add item',results:'results',edit:'Edit',done:'Done',delete:'Delete',back:'Back',confirmDelNote:'Delete this note?',folderName:'Folder name:',folderEmoji:'Emoji (optional):',confirmDelFolder:'Delete folder "{n}"?',folderHasNotes:'This folder has {n} notes.\nOK = delete the notes too\nCancel = move the notes to "No folder"',importDone:'{n} notes and {f} folders imported.',importBad:'Unreadable files (unsupported format): ',importFail:'Import failed: ',saveFail:'Could not save: '},
+  en:{_name:'English',app:'Notes',email:'Email',password:'Password',signIn:'Sign in',signUp:'Create account',forgot:'Forgot password',resetSent:'Reset link sent to your email.',errCred:'Wrong email or password.',errExists:'This email is already registered.',errWeak:'Password must be at least 6 characters.',errEmail:'Invalid email address.',errNoPw:'Enter your password.',errNoEmail:'Enter your email.',errMany:'Too many attempts. Wait a moment.',errNet:'No internet connection.',errGeneric:'Something went wrong: ',untitled:'(empty note)',notes:'Notlar',folders:'Klasörler',menu:'Menü',noFolder:'Klasörsüz',folder:'Klasör',searchFolders:'Klasör veya not ara',search:'Ara',noMatchNote:'No matching notes.',noNotes:'Henüz not yok. + ile ekle.',folderEmpty:'This folder is empty.',noMatchFolder:'No matching folders or notes.',noFolders:'Henüz klasör yok. + ile oluştur.',backup:'Backup (download .json)',restore:'Restore (.json / .txt)',signOut:'Sign out',language:'Language',newNote:'Yeni not',newList:'Yeni liste',cancel:'İptal',checklist:'Checklist',note:'Note',findInNote:'Bu notta ara',title:'Başlık',writeNote:'Notunu yaz...',item:'Item',addItem:'Madde ekle',results:'results',edit:'Düzenle',done:'Tamam',delete:'Sil',back:'Geri',confirmDelNote:'Delete this note?',folderName:'Folder name:',folderEmoji:'Emoji (optional):',confirmDelFolder:'Delete folder "{n}"?',folderHasNotes:'This folder has {n} notes.\nOK = delete the notes too\nCancel = move the notes to "No folder"',importDone:'{n} notes and {f} folders imported.',importBad:'Unreadable files (unsupported format): ',importFail:'Import failed: ',saveFail:'Could not save: '},
 };
 let lang = 'en';
 document.documentElement.lang = lang;
@@ -201,14 +201,14 @@ async function authDo(kind) {
 /* ---------- Yardımcılar ---------- */
 const ntitle = n => n.title || (n.text || '').split('\n')[0] || (n.items && n.items[0] && n.items[0].t) || T('untitled');
 const nbody = n => fold((n.title||'') + ' ' + (n.text||'') + ' ' + (n.items||[]).map(i => i.t).join(' '));
-const fdate = ms => new Date(ms || 0).toLocaleDateString(lang, {day:'numeric', month:'short'});
+const fdate = ms => new Date(ms || 0).toLocaleDateString('tr-TR', {day:'numeric', month:'short'});
 const byTime = (a, b) => (b.updated || 0) - (a.updated || 0);
 const match = n => !q || nbody(n).includes(fold(q));
 const col = name => collection(db, 'users', user.uid, name);
 const sameF = n => view.f === 'none' ? !n.folderId : n.folderId === view.f;
 
 /* ---------- Ekranlar ---------- */
-const SORT_LABELS = {modified:'Sort by modified time', created:'Sort by created time', alpha:'Sort alphabetically'};
+const SORT_LABELS = {modified:'Son değişikliğe göre', created:'Oluşturulma tarihine göre', alpha:'Alfabetik'};
 const sorts = {notes:'modified', folders:'modified'};
 try { Object.assign(sorts, JSON.parse(localStorage.getItem('sorts') || '{}')); } catch (_) {}
 const sortKind = () => view.n === 'folders' ? 'folders' : 'notes';
@@ -255,14 +255,14 @@ function render() {
   const lists = v !== 'menu' && v !== 'trash';
   const search = lists ? searchBar(v === 'folders' ? T('searchFolders') : T('search')) : '';
   const showFab = lists && !selOn;
-  app.innerHTML = `<header><h1 class="ft">${title}</h1>${lists ? sortBar() : ''}</header>
+  app.innerHTML = `<header><h1 class="ft">${title}</h1>${lists ? sortBar() : ''}${search}</header>
     <div class="lwrap"><div id="list"></div>${showFab ? '<button class="fab" data-a="fab">+</button>' : ''}</div>
-    <div class="ctl">${search}${acts ? `<div class="acts">${acts}</div>` : ''}</div>
+    ${acts ? `<div class="ctl"><div class="acts">${acts}</div></div>` : ''}
     <div id="selbar" class="selbar"></div>
     <nav>
-      <button data-a="tab" data-id="notes" class="${v === 'notes' ? 'on' : ''}"><span>📝</span>${T('notes')}</button>
-      <button data-a="tab" data-id="folders" class="${v === 'folders' || v === 'folder' ? 'on' : ''}"><span>📁</span>${T('folders')}</button>
-      <button data-a="tab" data-id="menu" class="${v === 'menu' || v === 'trash' ? 'on' : ''}"><span>☰</span>${T('menu')}</button>
+      <button data-a="tab" data-id="notes" class="${v === 'notes' ? 'on' : ''}"><span><i class="ti ti-notes" aria-hidden="true"></i></span>${T('notes')}</button>
+      <button data-a="tab" data-id="folders" class="${v === 'folders' || v === 'folder' ? 'on' : ''}"><span><i class="ti ti-folder" aria-hidden="true"></i></span>${T('folders')}</button>
+      <button data-a="tab" data-id="menu" class="${v === 'menu' || v === 'trash' ? 'on' : ''}"><span><i class="ti ti-menu-2" aria-hidden="true"></i></span>${T('menu')}</button>
     </nav>`;
   renderList();
 }
@@ -563,7 +563,7 @@ async function deleteSelected() {
     const inside = notes.filter(n => ids.includes(n.folderId));
     let delNotes = false;
     if (inside.length) {
-      const r2 = await ask('These folders contain ' + plural(inside.length, 'note') + '.', {ok:'Delete notes too', danger:true, extra:'Keep notes', cancel:'Cancel'});
+      const r2 = await ask('These folders contain ' + plural(inside.length, 'note') + '.', {ok:'Delete notes too', danger:true, extra:'Keep notes', cancel:'İptal'});
       if (r2.r === 'cancel') return;
       delNotes = r2.r === 'ok';
     }
