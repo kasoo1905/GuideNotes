@@ -8,10 +8,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<meta name="theme-color" content="#E5E7EB">
+<meta name="theme-color" content="#141414">
 <title>Notes</title>
 <style>
-:root{--bg:#E5E7EB;--bar:#F3F4F6;--card:#F3F4F6;--tx:#111827;--mute:#374151;--ac:#334155;--ac-d:#1F2937;--ac-s:#CBD5E1;--line:#9CA3AF;--soft:#D1D5DB;--hit:#D1D5DB;--danger:#B91C1C;--blue:#1F2937;--k:1;color-scheme:light}
+:root,[data-theme=night]{--bg:#141414;--bar:#222222;--card:#1C1C1C;--tx:#F5F5F5;--mute:#A8A8A8;--ac:#F5C518;--on-ac:#111111;--ac-d:#F5C518;--ac-s:#2E2E2E;--line:#2C2C2C;--soft:#2A2A2A;--hit:#5A4A0A;--danger:#F87171;--sel-bg:#3A1A1A;--blue:#F5C518;--shade:rgba(0,0,0,.7);--k:1;color-scheme:dark}
+[data-theme=day]{--bg:#FAFAF7;--bar:#EFEFEA;--card:#FFFFFF;--tx:#0A0A0A;--mute:#4A4A4A;--ac:#F5C518;--on-ac:#111111;--ac-d:#7A5A00;--ac-s:#E4E4DE;--line:#D6D6D0;--soft:#E4E4DE;--hit:#FBE7A0;--danger:#B91C1C;--sel-bg:#FDE2E2;--blue:#7A5A00;--shade:rgba(0,0,0,.45);color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -29,19 +30,19 @@ h1.ft{margin:4px 2px 0;font-size:28px;font-weight:700;letter-spacing:-.01em;colo
 .card.f{border-left-color:var(--ac-s);background:var(--card)}
 .card .em{font-size:26px;line-height:1}
 .card.cur{outline:3px solid var(--blue)}
-.card.sel{background:#FEE2E2;border-color:var(--danger);outline:2px solid var(--danger)}
+.card.sel{background:var(--sel-bg);border-color:var(--danger);outline:2px solid var(--danger)}
 .card.rename{border-color:var(--blue)}
 .card.delete{border-color:var(--danger)}
 .chk{font-size:26px;color:var(--danger);width:28px;text-align:center;flex:none}
-.badge{background:var(--ac);color:#fff;border-radius:999px;min-width:40px;text-align:center;padding:4px 12px;font-weight:700;font-size:15px}
+.badge{background:var(--ac);color:var(--on-ac);border-radius:999px;min-width:40px;text-align:center;padding:4px 12px;font-weight:700;font-size:15px}
 .empty{color:var(--mute);text-align:center;padding:48px 16px;font-size:16px;font-weight:600}
 nav{display:flex;border-top:1.5px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;padding:8px 0 10px;font-size:14px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:4px}
 nav button span{font-size:20px;line-height:1;width:64px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:999px}
 nav button.on{color:var(--ac-d);font-weight:700}
 nav button.on span{background:var(--ac-s)}
-.fab{position:absolute;right:16px;bottom:16px;width:60px;height:60px;border-radius:18px;background:var(--ac);color:#fff;font-size:34px;line-height:1;font-weight:500;box-shadow:0 4px 12px rgba(15,23,42,.25)}
-.sheet{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.fab{position:absolute;right:16px;bottom:16px;width:60px;height:60px;border-radius:18px;background:var(--ac);color:var(--on-ac);font-size:34px;line-height:1;font-weight:500;box-shadow:0 4px 12px rgba(15,23,42,.25)}
+.sheet{position:fixed;inset:0;background:var(--shade);display:flex;align-items:flex-end;justify-content:center;z-index:5}
 .sheet div{width:100%;max-width:720px;background:var(--bg);padding:14px 14px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;display:flex;flex-direction:column;gap:8px;border-top:1.5px solid var(--line)}
 .sheet button{padding:16px;text-align:left;font-size:18px;font-weight:600;border-radius:12px;background:var(--bar);border:1.5px solid var(--line)}
 .auth{margin:auto;width:100%;max-width:380px;padding:28px 24px;display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:100%}
@@ -49,7 +50,7 @@ nav button.on span{background:var(--ac-s)}
 .auth input{padding:14px;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;outline:none;font-size:17px}
 .auth input:focus{border-color:var(--ac)}
 .auth button{padding:14px;border-radius:12px;background:var(--bar);border:1.5px solid var(--line);font-weight:600;font-size:17px}
-.auth .pri{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:700}
+.auth .pri{background:var(--ac);color:var(--on-ac);border-color:var(--ac);font-weight:700}
 .auth .lnk{background:none;border:0;color:var(--ac-d)}
 #msg{margin:0;min-height:20px;color:var(--danger);font-size:15px;font-weight:600}
 #msg.ok{color:var(--ac-d)}
@@ -79,23 +80,23 @@ nav button.on span{background:var(--ac-s)}
 .menu{padding:12px;display:flex;flex-direction:column;gap:10px}
 .menu p{color:var(--mute);margin:0 0 4px;word-break:break-all;font-size:15px}
 .menu button{padding:16px;text-align:left;background:var(--bar);border:1.5px solid var(--line);border-radius:12px;font-size:17px;font-weight:600}
-.menu .tog.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.menu .tog.on{background:var(--ac);color:var(--on-ac);border-color:var(--ac)}
 .fsz{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bar);border:1.5px solid var(--line);border-radius:12px;font-weight:600}
 .fsz span{flex:1}
 .fsz button{min-width:56px;text-align:center;padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
-.fsz button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.fsz button.on{background:var(--ac);color:var(--on-ac);border-color:var(--ac)}
 .hb{padding:10px 12px;min-width:80px;min-height:44px;text-align:center;border:1.5px solid var(--c);color:var(--c);border-radius:12px;font-size:16px;font-weight:700;white-space:nowrap;background:var(--bg)}
 .hb.back{--c:var(--ac-d)}
 .hb.edit{--c:var(--blue)}
 .hb.del{--c:var(--danger)}
-.hb.edit.on{background:var(--blue);color:#fff}
+.hb.edit.on{background:var(--ac);color:var(--on-ac);border-color:var(--ac)}
 .hb.del.on{background:var(--danger);color:#fff}
 .hb:disabled{opacity:.45}
 .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .acts .hb{flex:1;min-width:0;padding:10px 6px}
 .view{flex:1;min-height:55vh;font-size:calc(18px * var(--k));line-height:1.6;white-space:pre-wrap;word-break:break-word;padding:6px 2px}
 mark{background:var(--hit);color:var(--tx);border-radius:4px;padding:0 2px}
-mark.cur{background:#334155;color:#fff}
+mark.cur{background:var(--ac);color:var(--on-ac)}
 .hint{padding:10px 4px 12px;font-size:15px;font-weight:600}
 .hint.rename{color:var(--blue)}
 .hint.delete{color:var(--danger)}
@@ -104,21 +105,46 @@ mark.cur{background:#334155;color:#fff}
 .sub{color:var(--mute);font-size:14px;font-weight:500;margin-top:3px}
 .selbar{display:none;align-items:center;gap:8px;padding:10px 12px;border-top:1.5px solid var(--line);background:var(--bg)}
 .selcount{flex:1;text-align:center;color:var(--mute);font-weight:600;font-size:15px}
-.modal{position:fixed;inset:0;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+.modal{position:fixed;inset:0;background:var(--shade);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
 .dlg{background:var(--bg);border:1.5px solid var(--line);border-radius:18px;padding:20px;width:100%;max-width:420px}
 .dlg p{margin:0 0 14px;font-size:18px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
 .dinp{width:100%;padding:12px;background:var(--bar);border:1.5px solid var(--line);border-radius:12px;outline:none;margin-bottom:14px;font-size:17px}
 .dbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .dbtns button{padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:16px;min-height:44px}
-.dbtns .pri{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:700}
+.dbtns .pri{background:var(--ac);color:var(--on-ac);border-color:var(--ac);font-weight:700}
 .dbtns .dng{background:var(--danger);color:#fff;border-color:var(--danger);font-weight:700}
-.cover{position:fixed;inset:0;background:#1F2937;z-index:30;display:flex;align-items:center;justify-content:center;color:#fff}
+.cover{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;align-items:center;justify-content:center;color:var(--tx)}
 .cbox{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
-.cbox p{margin:0;color:#E5E7EB;font-size:17px}
+.cbox p{margin:0;color:var(--mute);font-size:17px}
 .clock{font-size:64px}
-.cbox .hb{min-width:200px;padding:14px;background:var(--ac);color:#fff;border-color:var(--ac)}
-.cbox .lnk{color:#D1D5DB;padding:8px}
+.cbox .hb{min-width:200px;padding:14px;background:var(--ac);color:var(--on-ac);border-color:var(--ac)}
+.cbox .lnk{color:var(--mute);padding:8px}
 #app{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+
+/* ===== Sade görünüm ===== */
+header{padding:18px 18px 6px}
+h1.ft{font-size:34px;font-weight:800;letter-spacing:-.02em}
+.sb{border:0;border-radius:999px;padding:12px 18px;background:var(--bar)}
+.sb:focus{outline:2px solid var(--ac);outline-offset:0}
+.sortbar{display:inline-block;width:auto;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;background:transparent}
+#list{padding:4px 18px 110px}
+.card{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 2px;margin:0}
+.card.f{background:transparent}
+.card .t{font-weight:600}
+.card.sel{border-radius:12px;border-bottom-color:transparent}
+.card.rename{box-shadow:inset 3px 0 0 var(--ac)}
+.badge{background:var(--bar);color:var(--tx)}
+nav{margin:6px 14px calc(8px + env(safe-area-inset-bottom));padding:5px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+nav button{padding:12px 0;border-radius:999px;font-size:15px}
+nav button span{display:none}
+nav button.on{background:var(--bar);color:var(--tx)}
+.fab{width:58px;height:58px;border-radius:50%;right:18px;bottom:18px;box-shadow:0 6px 18px rgba(245,197,24,.35)}
+.menu button,.fsz,.sheet button{border:1px solid var(--line);background:var(--card)}
+.menu .tog.on{background:var(--bar);color:var(--tx);border-color:var(--ac)}
+.fsz button{border:1px solid var(--line);background:var(--bg)}
+.auth input,.dinp,.ed select{border:1px solid var(--line)}
+.sheet div{border-top:1px solid var(--line)}
+.dlg{border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -165,6 +191,9 @@ let fsz = 'm'; try { fsz = localStorage.getItem('fsz') || 'm'; } catch (_) {}
 const KS = {m:1, l:1.22, x:1.5};
 if (!KS[fsz]) fsz = 'm';
 document.documentElement.style.setProperty('--k', KS[fsz] || 1);
+let theme = 'night'; try { theme = localStorage.getItem('theme') || 'night'; } catch (_) {}
+function applyTheme() { document.documentElement.setAttribute('data-theme', theme); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = theme === 'day' ? '#FAFAF7' : '#141414'; }
+applyTheme();
 
 /* ---------- Giriş ---------- */
 onAuthStateChanged(auth, u => {
@@ -301,7 +330,7 @@ function renderList() {
       : '<div class="empty">Nothing here. Deleted items show up here.</div>';
   } else if (v === 'menu') {
     h = `<div class="menu"><p>${esc(user.email)} (v21)</p>
-      <button data-a="editmode" class="tog ${editMode ? 'on' : ''}">✏️ Edit mode: ${editMode ? 'ON' : 'OFF'}</button><button data-a="awake" class="tog ${awake && 'wakeLock' in navigator ? 'on' : ''}">☀️ Keep screen on: ${'wakeLock' in navigator ? (awake ? 'ON' : 'OFF') : 'not supported here'}</button><button data-a="applock" class="tog ${lockOn ? 'on' : ''}">🔒 Lock when I come back: ${lockOn ? 'ON' : 'OFF'}</button><div class="fsz"><span>Text size</span>${['m', 'l', 'x'].map(k => `<button data-a="fs" data-id="${k}" class="${fsz === k ? 'on' : ''}" style="font-size:${{m:18, l:24, x:30}[k]}px">A</button>`).join('')}</div><button data-a="export">⬇️ ${T('backup')}</button>
+      <button data-a="editmode" class="tog ${editMode ? 'on' : ''}">✏️ Edit mode: ${editMode ? 'ON' : 'OFF'}</button><button data-a="awake" class="tog ${awake && 'wakeLock' in navigator ? 'on' : ''}">☀️ Keep screen on: ${'wakeLock' in navigator ? (awake ? 'ON' : 'OFF') : 'not supported here'}</button><button data-a="applock" class="tog ${lockOn ? 'on' : ''}">🔒 Lock when I come back: ${lockOn ? 'ON' : 'OFF'}</button><div class="fsz"><span>Tema</span><button data-a="theme" data-id="night" class="${theme === 'night' ? 'on' : ''}">🌙 Gece</button><button data-a="theme" data-id="day" class="${theme === 'day' ? 'on' : ''}">☀️ Gündüz</button></div><div class="fsz"><span>Text size</span>${['m', 'l', 'x'].map(k => `<button data-a="fs" data-id="${k}" class="${fsz === k ? 'on' : ''}" style="font-size:${{m:18, l:24, x:30}[k]}px">A</button>`).join('')}</div><button data-a="export">⬇️ ${T('backup')}</button>
       <button data-a="cnimport">📥 Import ColorNote backup</button><button data-a="import">⬆️ ${T('restore')}</button>
       <button data-a="trashopen">🗑️ Deleted items (${trashNotes.length + trashFolders.length})</button><button data-a="logout">🚪 ${T('signOut')}</button></div>`;
   }
@@ -419,6 +448,7 @@ document.addEventListener('click', async e => {
   if (a === 'applock') return toggleLock();
   if (a === 'lockgo') return unlockTry(true);
   if (a === 'lockout') { needUnlock = false; hideCover(); return signOut(auth); }
+  if (a === 'theme') { theme = id; try { localStorage.setItem('theme', theme); } catch (_) {} applyTheme(); return render(); }
   if (a === 'fs') { fsz = id; try { localStorage.setItem('fsz', fsz); } catch (_) {} document.documentElement.style.setProperty('--k', KS[fsz] || 1); return render(); }
   if (a === 'nm_edit') { fmode = fmode === 'edit' ? '' : 'edit'; selOn = false; sel.clear(); return render(); }
   if (a === 'openedit') return openNote(id, undefined, true);
