@@ -8,10 +8,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#E5E7EB">
 <title>Notes</title>
 <style>
-:root{--bg:#ffffff;--bar:#f1f5f9;--card:#ffffff;--tx:#0f172a;--mute:#475569;--ac:#0f766e;--ac-d:#115e59;--ac-s:#ccfbf1;--line:#cbd5e1;--soft:#e2e8f0;--hit:#fef08a;--danger:#b91c1c;--blue:#1d4ed8;--k:1;color-scheme:light}
+:root{--bg:#E5E7EB;--bar:#F3F4F6;--card:#F3F4F6;--tx:#111827;--mute:#374151;--ac:#334155;--ac-d:#1F2937;--ac-s:#CBD5E1;--line:#9CA3AF;--soft:#D1D5DB;--hit:#D1D5DB;--danger:#B91C1C;--blue:#1F2937;--k:1;color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -29,7 +29,7 @@ h1.ft{margin:4px 2px 0;font-size:28px;font-weight:700;letter-spacing:-.01em;colo
 .card.f{border-left-color:var(--ac-s);background:var(--card)}
 .card .em{font-size:26px;line-height:1}
 .card.cur{outline:3px solid var(--blue)}
-.card.sel{background:#fee2e2;border-color:var(--danger);outline:2px solid var(--danger)}
+.card.sel{background:#FEE2E2;border-color:var(--danger);outline:2px solid var(--danger)}
 .card.rename{border-color:var(--blue)}
 .card.delete{border-color:var(--danger)}
 .chk{font-size:26px;color:var(--danger);width:28px;text-align:center;flex:none}
@@ -95,7 +95,7 @@ nav button.on span{background:var(--ac-s)}
 .acts .hb{flex:1;min-width:0;padding:10px 6px}
 .view{flex:1;min-height:55vh;font-size:calc(18px * var(--k));line-height:1.6;white-space:pre-wrap;word-break:break-word;padding:6px 2px}
 mark{background:var(--hit);color:var(--tx);border-radius:4px;padding:0 2px}
-mark.cur{background:#f97316;color:#fff}
+mark.cur{background:#334155;color:#fff}
 .hint{padding:10px 4px 12px;font-size:15px;font-weight:600}
 .hint.rename{color:var(--blue)}
 .hint.delete{color:var(--danger)}
@@ -112,12 +112,12 @@ mark.cur{background:#f97316;color:#fff}
 .dbtns button{padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:16px;min-height:44px}
 .dbtns .pri{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:700}
 .dbtns .dng{background:var(--danger);color:#fff;border-color:var(--danger);font-weight:700}
-.cover{position:fixed;inset:0;background:#0f172a;z-index:30;display:flex;align-items:center;justify-content:center;color:#fff}
+.cover{position:fixed;inset:0;background:#1F2937;z-index:30;display:flex;align-items:center;justify-content:center;color:#fff}
 .cbox{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
-.cbox p{margin:0;color:#e2e8f0;font-size:17px}
+.cbox p{margin:0;color:#E5E7EB;font-size:17px}
 .clock{font-size:64px}
 .cbox .hb{min-width:200px;padding:14px;background:var(--ac);color:#fff;border-color:var(--ac)}
-.cbox .lnk{color:#cbd5e1;padding:8px}
+.cbox .lnk{color:#D1D5DB;padding:8px}
 #app{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 </style>
 </head>

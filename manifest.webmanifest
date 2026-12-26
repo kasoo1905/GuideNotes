@@ -3,8 +3,8 @@
   "short_name": "Notlar",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#E5E7EB",
+  "theme_color": "#E5E7EB",
   "icons": [
     {
       "src": "icon-192.png",
