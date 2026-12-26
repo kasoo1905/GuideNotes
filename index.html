@@ -154,6 +154,28 @@ header .fbar{margin-top:10px}
 header,.ctl.top{padding:12px 16px 8px!important;background:var(--bg);flex:none}
 header .fbar,.ctl.top .fbar{margin-top:0!important}
 h1.ft.sm{font-size:20px;margin:12px 2px 0}
+
+/* ===== Compact: search pinned at top, no headings, more content ===== */
+header.hrow,.ctl.top{display:flex;align-items:center;gap:8px;padding:10px 12px!important;background:var(--bar);border:0!important;flex:none}
+header.hrow .fbar,.ctl.top .fbar{flex:1;margin:0!important;min-width:0}
+.sb{padding:11px 16px!important;border-radius:12px!important;background:var(--bg)!important;border:1px solid var(--line)!important}
+.sb:placeholder-shown~.ib,.sb:placeholder-shown~#lc,.sb:placeholder-shown~#fc{display:none}
+header .sortbar{margin:0!important;flex:none;width:46px;height:46px;padding:0;border-radius:12px;font-size:20px;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--line)}
+#list{padding:2px 14px 84px!important}
+.card{padding:11px 2px!important;gap:10px}
+.card .d{font-size:13px}
+nav{margin:4px 12px calc(6px + env(safe-area-inset-bottom))!important;padding:3px!important}
+nav button{padding:6px 0!important;gap:0}
+nav button span{display:flex!important;width:auto;height:30px;background:none!important}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.fab{width:54px!important;height:54px!important;right:16px!important;bottom:14px!important}
+.ed{padding:2px 14px 12px!important;gap:4px!important}
+.ed .ti{font-size:calc(20px * var(--k))!important;padding:6px 2px!important;border-bottom-width:1px!important}
+.ed select{padding:8px 10px!important}
+.ed textarea,.view{min-height:0!important;padding:4px 2px!important;line-height:1.45!important}
+.ctl.last{padding:6px 12px calc(6px + env(safe-area-inset-bottom))!important}
+.ctl.last .hb,.ctl .acts .hb{min-height:40px;padding:7px 6px!important}
+.ctl{padding:6px 12px!important}
 </style>
 </head>
 <body>
@@ -250,7 +272,7 @@ const SORT_LABELS = {modified:'Last modified', created:'Date created', alpha:'A 
 const sorts = {notes:'modified', folders:'modified'};
 try { Object.assign(sorts, JSON.parse(localStorage.getItem('sorts') || '{}')); } catch (_) {}
 const sortKind = () => view.n === 'folders' ? 'folders' : 'notes';
-const sortBar = () => `<button class="sortbar" data-a="sort">${SORT_LABELS[sorts[sortKind()]] || SORT_LABELS.modified} ▼</button>`;
+const sortBar = () => `<button class="sortbar" data-a="sort" aria-label="${SORT_LABELS[sorts[sortKind()]] || SORT_LABELS.modified}">⇅</button>`;
 function sortList(list, kind, nameOf) {
   const k = sorts[kind];
   const t = x => fold(String(nameOf(x)).replace(/^[^\p{L}\p{N}]+/u, ''));
@@ -293,15 +315,14 @@ function render() {
   const lists = v !== 'menu' && v !== 'trash';
   const search = lists ? searchBar(v === 'folders' ? T('searchFolders') : T('search')) : '';
   const showFab = lists && !selOn;
-  const showTitle = v === 'folder' || !lists;
-  app.innerHTML = `<header>${search}${showTitle ? `<h1 class="ft${lists ? ' sm' : ''}">${title}</h1>` : ''}${lists ? sortBar() : ''}</header>
+  app.innerHTML = `${lists ? `<header class="hrow">${search}${sortBar()}</header>` : ''}
     <div class="lwrap"><div id="list"></div>${showFab ? '<button class="fab" data-a="fab">+</button>' : ''}</div>
     ${acts ? `<div class="ctl"><div class="acts">${acts}</div></div>` : ''}
     <div id="selbar" class="selbar"></div>
     <nav>
-      <button data-a="tab" data-id="notes" class="${v === 'notes' ? 'on' : ''}"><span><i class="ti ti-notes" aria-hidden="true"></i></span>${T('notes')}</button>
-      <button data-a="tab" data-id="folders" class="${v === 'folders' || v === 'folder' ? 'on' : ''}"><span><i class="ti ti-folder" aria-hidden="true"></i></span>${T('folders')}</button>
-      <button data-a="tab" data-id="menu" class="${v === 'menu' || v === 'trash' ? 'on' : ''}"><span><i class="ti ti-menu-2" aria-hidden="true"></i></span>${T('menu')}</button>
+      <button data-a="tab" data-id="notes" aria-label="${T('notes')}" class="${v === 'notes' ? 'on' : ''}"><span><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/></svg></span></button>
+      <button data-a="tab" data-id="folders" aria-label="${T('folders')}" class="${v === 'folders' || v === 'folder' ? 'on' : ''}"><span><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg></span></button>
+      <button data-a="tab" data-id="menu" aria-label="${T('menu')}" class="${v === 'menu' || v === 'trash' ? 'on' : ''}"><span><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></button>
     </nav>`;
   renderList();
 }
