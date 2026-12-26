@@ -149,6 +149,11 @@ nav button.on{background:var(--bar);color:var(--tx)}
 .ctl.last .acts{margin-top:0}
 header .fbar{margin-top:10px}
 .sortbar{margin-top:10px}
+
+/* Search pinned at the very top, same spot on every screen */
+header,.ctl.top{padding:12px 16px 8px!important;background:var(--bg);flex:none}
+header .fbar,.ctl.top .fbar{margin-top:0!important}
+h1.ft.sm{font-size:20px;margin:12px 2px 0}
 </style>
 </head>
 <body>
@@ -288,7 +293,8 @@ function render() {
   const lists = v !== 'menu' && v !== 'trash';
   const search = lists ? searchBar(v === 'folders' ? T('searchFolders') : T('search')) : '';
   const showFab = lists && !selOn;
-  app.innerHTML = `<header><h1 class="ft">${title}</h1>${search}${lists ? sortBar() : ''}</header>
+  const showTitle = v === 'folder' || !lists;
+  app.innerHTML = `<header>${search}${showTitle ? `<h1 class="ft${lists ? ' sm' : ''}">${title}</h1>` : ''}${lists ? sortBar() : ''}</header>
     <div class="lwrap"><div id="list"></div>${showFab ? '<button class="fab" data-a="fab">+</button>' : ''}</div>
     ${acts ? `<div class="ctl"><div class="acts">${acts}</div></div>` : ''}
     <div id="selbar" class="selbar"></div>
