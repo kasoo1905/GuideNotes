@@ -1,6 +1,6 @@
 {
-  "name": "Notlar",
-  "short_name": "Notlar",
+  "name": "GuideNotes",
+  "short_name": "GuideNotes",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#E5E7EB",
